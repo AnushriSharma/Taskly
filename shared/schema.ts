@@ -70,6 +70,11 @@ export const insertCourseSchema = createInsertSchema(courses).omit({
   createdAt: true,
 });
 
+export const insertSyllabusSchema = createInsertSchema(syllabi).omit({
+  id: true,
+  uploadedAt: true,
+});
+
 export const insertTaskSchema = createInsertSchema(tasks).omit({
   id: true,
   createdAt: true,
@@ -79,11 +84,6 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
 export const insertAchievementSchema = createInsertSchema(achievements).omit({
   id: true,
   unlockedAt: true,
-});
-
-export const insertSyllabusSchema = createInsertSchema(syllabi).omit({
-  id: true,
-  uploadedAt: true,
 });
 
 export type User = typeof users.$inferSelect;

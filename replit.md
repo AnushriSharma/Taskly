@@ -41,7 +41,7 @@ Preferred communication style: Simple, everyday language.
    - Task management (add/edit/delete) with backend sync
    - Week summary with completion statistics
 3. **Task Management**: Create, update, and track academic assignments
-4. **Calendar View**: Visual timeline of due dates and deadlines
+4. **Calendar View**: Monthly calendar grid with task visualization, navigation between months, and today's task summary
 5. **Progress Tracking**: XP system, levels, and course completion rates
 6. **Achievements**: Gamification with badges and rewards
 7. **Syllabus Upload**: File upload system for automatic task creation
