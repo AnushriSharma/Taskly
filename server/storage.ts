@@ -1,0 +1,329 @@
+import { 
+  type User, 
+  type InsertUser, 
+  type Course, 
+  type InsertCourse,
+  type Task,
+  type InsertTask,
+  type Achievement,
+  type InsertAchievement,
+  type Syllabus,
+  type InsertSyllabus
+} from "@shared/schema";
+import { randomUUID } from "crypto";
+
+export interface IStorage {
+  // User methods
+  getUser(id: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  updateUser(id: string, updates: Partial<User>): Promise<User | undefined>;
+
+  // Course methods
+  getCoursesByUserId(userId: string): Promise<Course[]>;
+  getCourse(id: string): Promise<Course | undefined>;
+  createCourse(course: InsertCourse): Promise<Course>;
+  updateCourse(id: string, updates: Partial<Course>): Promise<Course | undefined>;
+  deleteCourse(id: string): Promise<boolean>;
+
+  // Task methods
+  getTasksByUserId(userId: string): Promise<Task[]>;
+  getTasksByCourseId(courseId: string): Promise<Task[]>;
+  getTask(id: string): Promise<Task | undefined>;
+  createTask(task: InsertTask): Promise<Task>;
+  updateTask(id: string, updates: Partial<Task>): Promise<Task | undefined>;
+  deleteTask(id: string): Promise<boolean>;
+
+  // Achievement methods
+  getAchievementsByUserId(userId: string): Promise<Achievement[]>;
+  createAchievement(achievement: InsertAchievement): Promise<Achievement>;
+
+  // Syllabus methods
+  getSyllabusByUserId(userId: string): Promise<Syllabus[]>;
+  createSyllabus(syllabus: InsertSyllabus): Promise<Syllabus>;
+  getSyllabus(id: string): Promise<Syllabus | undefined>;
+}
+
+export class MemStorage implements IStorage {
+  private users: Map<string, User> = new Map();
+  private courses: Map<string, Course> = new Map();
+  private tasks: Map<string, Task> = new Map();
+  private achievements: Map<string, Achievement> = new Map();
+  private syllabi: Map<string, Syllabus> = new Map();
+
+  constructor() {
+    // Create a default user for development
+    const defaultUser: User = {
+      id: "user-1",
+      username: "alex.chen",
+      password: "password123",
+      name: "Alex Chen",
+      level: 7,
+      xp: 2340,
+      studyStreak: 7,
+      createdAt: new Date(),
+    };
+    this.users.set(defaultUser.id, defaultUser);
+
+    // Create sample courses
+    const courses: Course[] = [
+      {
+        id: "course-1",
+        userId: "user-1",
+        name: "Computer Science 301",
+        code: "CS 301",
+        color: "#6366F1",
+        totalAssignments: 10,
+        completedAssignments: 8,
+        createdAt: new Date(),
+      },
+      {
+        id: "course-2",
+        userId: "user-1",
+        name: "Mathematics 205",
+        code: "MATH 205",
+        color: "#10B981",
+        totalAssignments: 18,
+        completedAssignments: 13,
+        createdAt: new Date(),
+      },
+      {
+        id: "course-3",
+        userId: "user-1",
+        name: "Psychology 101",
+        code: "PSY 101",
+        color: "#8B5CF6",
+        totalAssignments: 16,
+        completedAssignments: 15,
+        createdAt: new Date(),
+      },
+    ];
+
+    courses.forEach(course => this.courses.set(course.id, course));
+
+    // Create sample tasks
+    const tasks: Task[] = [
+      {
+        id: "task-1",
+        userId: "user-1",
+        courseId: "course-1",
+        title: "Final Project Report - CS 301",
+        description: "Complete the final project report for Computer Science 301",
+        dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
+        priority: "high",
+        status: "in_progress",
+        xpReward: 50,
+        createdAt: new Date(),
+        completedAt: null,
+      },
+      {
+        id: "task-2",
+        userId: "user-1",
+        courseId: "course-2",
+        title: "Math 205 Problem Set #8",
+        description: "Complete problem set 8 for Mathematics 205",
+        dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), // 3 days from now
+        priority: "medium",
+        status: "not_started",
+        xpReward: 30,
+        createdAt: new Date(),
+        completedAt: null,
+      },
+      {
+        id: "task-3",
+        userId: "user-1",
+        courseId: "course-3",
+        title: "Read Chapter 12 - Psychology",
+        description: "Read and take notes on Chapter 12",
+        dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
+        priority: "low",
+        status: "not_started",
+        xpReward: 15,
+        createdAt: new Date(),
+        completedAt: null,
+      },
+      {
+        id: "task-4",
+        userId: "user-1",
+        courseId: "course-1",
+        title: "Submit Lab Report - Chemistry",
+        description: "Submit the chemistry lab report",
+        dueDate: new Date(Date.now() - 24 * 60 * 60 * 1000), // Yesterday
+        priority: "medium",
+        status: "completed",
+        xpReward: 25,
+        createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+        completedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      },
+    ];
+
+    tasks.forEach(task => this.tasks.set(task.id, task));
+
+    // Create sample achievements
+    const achievements: Achievement[] = [
+      {
+        id: "achievement-1",
+        userId: "user-1",
+        type: "week_warrior",
+        title: "Week Warrior",
+        description: "Completed 5 tasks this week",
+        icon: "fas fa-trophy",
+        xpAwarded: 100,
+        unlockedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+      },
+      {
+        id: "achievement-2",
+        userId: "user-1",
+        type: "streak_master",
+        title: "Streak Master",
+        description: "7-day study streak",
+        icon: "fas fa-fire",
+        xpAwarded: 75,
+        unlockedAt: new Date(),
+      },
+    ];
+
+    achievements.forEach(achievement => this.achievements.set(achievement.id, achievement));
+  }
+
+  // User methods
+  async getUser(id: string): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(user => user.username === username);
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const id = randomUUID();
+    const user: User = { 
+      ...insertUser, 
+      id, 
+      level: 1,
+      xp: 0,
+      studyStreak: 0,
+      createdAt: new Date() 
+    };
+    this.users.set(id, user);
+    return user;
+  }
+
+  async updateUser(id: string, updates: Partial<User>): Promise<User | undefined> {
+    const user = this.users.get(id);
+    if (!user) return undefined;
+    const updatedUser = { ...user, ...updates };
+    this.users.set(id, updatedUser);
+    return updatedUser;
+  }
+
+  // Course methods
+  async getCoursesByUserId(userId: string): Promise<Course[]> {
+    return Array.from(this.courses.values()).filter(course => course.userId === userId);
+  }
+
+  async getCourse(id: string): Promise<Course | undefined> {
+    return this.courses.get(id);
+  }
+
+  async createCourse(insertCourse: InsertCourse): Promise<Course> {
+    const id = randomUUID();
+    const course: Course = { ...insertCourse, id, createdAt: new Date() };
+    this.courses.set(id, course);
+    return course;
+  }
+
+  async updateCourse(id: string, updates: Partial<Course>): Promise<Course | undefined> {
+    const course = this.courses.get(id);
+    if (!course) return undefined;
+    const updatedCourse = { ...course, ...updates };
+    this.courses.set(id, updatedCourse);
+    return updatedCourse;
+  }
+
+  async deleteCourse(id: string): Promise<boolean> {
+    return this.courses.delete(id);
+  }
+
+  // Task methods
+  async getTasksByUserId(userId: string): Promise<Task[]> {
+    return Array.from(this.tasks.values()).filter(task => task.userId === userId);
+  }
+
+  async getTasksByCourseId(courseId: string): Promise<Task[]> {
+    return Array.from(this.tasks.values()).filter(task => task.courseId === courseId);
+  }
+
+  async getTask(id: string): Promise<Task | undefined> {
+    return this.tasks.get(id);
+  }
+
+  async createTask(insertTask: InsertTask): Promise<Task> {
+    const id = randomUUID();
+    const task: Task = { 
+      ...insertTask, 
+      id, 
+      createdAt: new Date(),
+      completedAt: null,
+    };
+    this.tasks.set(id, task);
+    return task;
+  }
+
+  async updateTask(id: string, updates: Partial<Task>): Promise<Task | undefined> {
+    const task = this.tasks.get(id);
+    if (!task) return undefined;
+    
+    const updatedTask = { ...task, ...updates };
+    
+    // Set completedAt if status is changing to completed
+    if (updates.status === "completed" && task.status !== "completed") {
+      updatedTask.completedAt = new Date();
+    }
+    
+    this.tasks.set(id, updatedTask);
+    return updatedTask;
+  }
+
+  async deleteTask(id: string): Promise<boolean> {
+    return this.tasks.delete(id);
+  }
+
+  // Achievement methods
+  async getAchievementsByUserId(userId: string): Promise<Achievement[]> {
+    return Array.from(this.achievements.values()).filter(achievement => achievement.userId === userId);
+  }
+
+  async createAchievement(insertAchievement: InsertAchievement): Promise<Achievement> {
+    const id = randomUUID();
+    const achievement: Achievement = { 
+      ...insertAchievement, 
+      id, 
+      unlockedAt: new Date() 
+    };
+    this.achievements.set(id, achievement);
+    return achievement;
+  }
+
+  // Syllabus methods
+  async getSyllabusByUserId(userId: string): Promise<Syllabus[]> {
+    return Array.from(this.syllabi.values()).filter(syllabus => syllabus.userId === userId);
+  }
+
+  async createSyllabus(insertSyllabus: InsertSyllabus): Promise<Syllabus> {
+    const id = randomUUID();
+    const syllabus: Syllabus = { 
+      ...insertSyllabus, 
+      id, 
+      uploadedAt: new Date() 
+    };
+    this.syllabi.set(id, syllabus);
+    return syllabus;
+  }
+
+  async getSyllabus(id: string): Promise<Syllabus | undefined> {
+    return this.syllabi.get(id);
+  }
+}
+
+export const storage = new MemStorage();

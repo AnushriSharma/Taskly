@@ -1,0 +1,72 @@
+import { clsx, type ClassValue } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+
+export function formatDate(date: string | Date): string {
+  const d = new Date(date);
+  const now = new Date();
+  const diffInHours = (d.getTime() - now.getTime()) / (1000 * 60 * 60);
+  
+  if (diffInHours < 24 && diffInHours > 0) {
+    return "Tomorrow";
+  } else if (diffInHours < 0 && diffInHours > -24) {
+    return "Yesterday";
+  } else if (diffInHours < 168 && diffInHours > 0) { // Within a week
+    return d.toLocaleDateString("en-US", { weekday: "long" });
+  }
+  
+  return d.toLocaleDateString("en-US", { 
+    month: "short", 
+    day: "numeric",
+    ...(d.getFullYear() !== now.getFullYear() && { year: "numeric" })
+  });
+}
+
+export function formatTime(date: string | Date): string {
+  return new Date(date).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true
+  });
+}
+
+export function formatDateTime(date: string | Date): string {
+  return `${formatDate(date)} at ${formatTime(date)}`;
+}
+
+export function getPriorityColor(priority: string): string {
+  switch (priority) {
+    case "high":
+      return "text-red-800 bg-red-100";
+    case "medium":
+      return "text-yellow-800 bg-yellow-100";
+    case "low":
+      return "text-green-800 bg-green-100";
+    default:
+      return "text-gray-800 bg-gray-100";
+  }
+}
+
+export function getTaskStatusColor(status: string): string {
+  switch (status) {
+    case "completed":
+      return "text-green-800 bg-green-100";
+    case "in_progress":
+      return "text-blue-800 bg-blue-100";
+    case "submitted":
+      return "text-purple-800 bg-purple-100";
+    default:
+      return "text-gray-800 bg-gray-100";
+  }
+}
+
+export function calculateXpToNextLevel(currentXp: number): { current: number; next: number; progress: number } {
+  const current = Math.floor(currentXp / 1000) * 1000;
+  const next = current + 1000;
+  const progress = ((currentXp - current) / 1000) * 100;
+  
+  return { current, next, progress };
+}

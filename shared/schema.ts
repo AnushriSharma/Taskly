@@ -1,0 +1,99 @@
+import { sql } from "drizzle-orm";
+import { pgTable, text, varchar, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  name: text("name").notNull(),
+  level: integer("level").notNull().default(1),
+  xp: integer("xp").notNull().default(0),
+  studyStreak: integer("study_streak").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const courses = pgTable("courses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  name: text("name").notNull(),
+  code: text("code").notNull(),
+  color: text("color").notNull().default("#6366F1"),
+  totalAssignments: integer("total_assignments").notNull().default(0),
+  completedAssignments: integer("completed_assignments").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const tasks = pgTable("tasks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  courseId: varchar("course_id").references(() => courses.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  dueDate: timestamp("due_date").notNull(),
+  priority: text("priority").notNull().default("medium"), // low, medium, high
+  status: text("status").notNull().default("not_started"), // not_started, in_progress, completed, submitted
+  xpReward: integer("xp_reward").notNull().default(15),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const achievements = pgTable("achievements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  type: text("type").notNull(), // week_warrior, streak_master, level_up, etc.
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  icon: text("icon").notNull().default("fas fa-trophy"),
+  xpAwarded: integer("xp_awarded").notNull().default(0),
+  unlockedAt: timestamp("unlocked_at").defaultNow().notNull(),
+});
+
+export const syllabi = pgTable("syllabi", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  courseId: varchar("course_id").references(() => courses.id),
+  filename: text("filename").notNull(),
+  content: text("content").notNull(),
+  parsedData: text("parsed_data"), // JSON string of extracted assignments
+  uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
+});
+
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCourseSchema = createInsertSchema(courses).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTaskSchema = createInsertSchema(tasks).omit({
+  id: true,
+  createdAt: true,
+  completedAt: true,
+});
+
+export const insertAchievementSchema = createInsertSchema(achievements).omit({
+  id: true,
+  unlockedAt: true,
+});
+
+export const insertSyllabusSchema = createInsertSchema(syllabi).omit({
+  id: true,
+  uploadedAt: true,
+});
+
+export type User = typeof users.$inferSelect;
+export type Course = typeof courses.$inferSelect;
+export type Task = typeof tasks.$inferSelect;
+export type Achievement = typeof achievements.$inferSelect;
+export type Syllabus = typeof syllabi.$inferSelect;
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertCourse = z.infer<typeof insertCourseSchema>;
+export type InsertTask = z.infer<typeof insertTaskSchema>;
+export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
+export type InsertSyllabus = z.infer<typeof insertSyllabusSchema>;

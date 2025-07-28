@@ -1,0 +1,45 @@
+import { Switch, Route } from "wouter";
+import { queryClient } from "./lib/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import NotFound from "@/pages/not-found";
+import Dashboard from "@/pages/dashboard";
+import Calendar from "@/pages/calendar";
+import Tasks from "@/pages/tasks";
+import Upload from "@/pages/upload";
+import Progress from "@/pages/progress";
+import Achievements from "@/pages/achievements";
+import Sidebar from "@/components/layout/sidebar";
+
+function Router() {
+  return (
+    <div className="flex h-screen bg-gray-50">
+      <Sidebar />
+      <main className="flex-1 overflow-y-auto">
+        <Switch>
+          <Route path="/" component={Dashboard} />
+          <Route path="/calendar" component={Calendar} />
+          <Route path="/tasks" component={Tasks} />
+          <Route path="/upload" component={Upload} />
+          <Route path="/progress" component={Progress} />
+          <Route path="/achievements" component={Achievements} />
+          <Route component={NotFound} />
+        </Switch>
+      </main>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Router />
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

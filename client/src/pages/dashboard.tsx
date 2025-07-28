@@ -1,0 +1,84 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Plus, Bell } from "lucide-react";
+import StatsCards from "@/components/dashboard/stats-cards";
+import WeeklyTodo from "@/components/dashboard/weekly-todo";
+import QuickUpload from "@/components/dashboard/quick-upload";
+import CalendarWidget from "@/components/dashboard/calendar-widget";
+import AchievementsWidget from "@/components/dashboard/achievements-widget";
+import ProgressOverview from "@/components/dashboard/progress-overview";
+import QuickAddTask from "@/components/modals/quick-add-task";
+
+export default function Dashboard() {
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+
+  const { data: stats } = useQuery({
+    queryKey: ["/api/stats"],
+  });
+
+  return (
+    <>
+      {/* Top Header */}
+      <header className="bg-white border-b border-gray-200 px-8 py-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
+            <p className="text-gray-600 mt-1">
+              Welcome back! You have {stats?.pendingTasks || 0} tasks pending.
+            </p>
+          </div>
+          <div className="flex items-center space-x-4">
+            {/* Quick Add Task Button */}
+            <Button onClick={() => setShowQuickAdd(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Quick Add Task
+            </Button>
+            
+            {/* Notifications */}
+            <div className="relative">
+              <Button variant="ghost" size="icon">
+                <Bell className="h-5 w-5" />
+                {stats?.dueToday > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                    {stats.dueToday}
+                  </span>
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Dashboard Content */}
+      <div className="p-8 space-y-8">
+        {/* Stats Cards */}
+        <StatsCards />
+
+        {/* Main Dashboard Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Weekly To-Do List */}
+          <div className="lg:col-span-2">
+            <WeeklyTodo />
+          </div>
+
+          {/* Sidebar Widgets */}
+          <div className="space-y-6">
+            <QuickUpload />
+            <CalendarWidget />
+            <AchievementsWidget />
+          </div>
+        </div>
+
+        {/* Progress Overview */}
+        <ProgressOverview />
+      </div>
+
+      {/* Quick Add Task Modal */}
+      <QuickAddTask 
+        open={showQuickAdd} 
+        onOpenChange={setShowQuickAdd} 
+      />
+    </>
+  );
+}
