@@ -10,6 +10,7 @@ import Tasks from "@/pages/tasks";
 import Upload from "@/pages/upload";
 import Progress from "@/pages/progress";
 import Achievements from "@/pages/achievements";
+import WeeklyPlannerPage from "@/pages/weekly-planner";
 import Sidebar from "@/components/layout/sidebar";
 
 function Router() {
@@ -21,6 +22,7 @@ function Router() {
           <Route path="/" component={Dashboard} />
           <Route path="/calendar" component={Calendar} />
           <Route path="/tasks" component={Tasks} />
+          <Route path="/weekly-planner" component={WeeklyPlannerPage} />
           <Route path="/upload" component={Upload} />
           <Route path="/progress" component={Progress} />
           <Route path="/achievements" component={Achievements} />

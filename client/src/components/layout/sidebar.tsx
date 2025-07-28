@@ -10,13 +10,15 @@ import {
   TrendingUp, 
   Trophy, 
   Settings,
-  Check
+  Check,
+  CalendarDays
 } from "lucide-react";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: Home },
+  { name: "Weekly Planner", href: "/weekly-planner", icon: CalendarDays },
   { name: "Calendar", href: "/calendar", icon: Calendar },
-  { name: "Check", href: "/tasks", icon: ListTodo },
+  { name: "Tasks", href: "/tasks", icon: ListTodo },
   { name: "Upload Syllabus", href: "/upload", icon: Upload },
   { name: "Progress", href: "/progress", icon: TrendingUp },
   { name: "Achievements", href: "/achievements", icon: Trophy },

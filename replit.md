@@ -34,11 +34,17 @@ Preferred communication style: Simple, everyday language.
 
 ### Core Features
 1. **Dashboard**: Central hub showing stats, upcoming tasks, and quick actions
-2. **Task Management**: Create, update, and track academic assignments
-3. **Calendar View**: Visual timeline of due dates and deadlines
-4. **Progress Tracking**: XP system, levels, and course completion rates
-5. **Achievements**: Gamification with badges and rewards
-6. **Syllabus Upload**: File upload system for automatic task creation
+2. **Weekly Planner**: Comprehensive week-view task management with daily organization
+   - Week navigation (previous/next/current week)
+   - Daily task grouping with visual progress indicators
+   - Inline task status updates and completion tracking
+   - Task management (add/edit/delete) with backend sync
+   - Week summary with completion statistics
+3. **Task Management**: Create, update, and track academic assignments
+4. **Calendar View**: Visual timeline of due dates and deadlines
+5. **Progress Tracking**: XP system, levels, and course completion rates
+6. **Achievements**: Gamification with badges and rewards
+7. **Syllabus Upload**: File upload system for automatic task creation
 
 ### UI Components
 - Comprehensive component library using Radix UI primitives
