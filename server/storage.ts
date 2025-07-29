@@ -11,11 +11,13 @@ import {
   type InsertSyllabus
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import bcrypt from "bcryptjs";
 
 export interface IStorage {
   // User methods
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, updates: Partial<User>): Promise<User | undefined>;
 
@@ -52,18 +54,8 @@ export class MemStorage implements IStorage {
   private syllabi: Map<string, Syllabus> = new Map();
 
   constructor() {
-    // Create a default user for development
-    const defaultUser: User = {
-      id: "user-1",
-      username: "alex.chen",
-      password: "password123",
-      name: "Alex Chen",
-      level: 7,
-      xp: 2340,
-      studyStreak: 7,
-      createdAt: new Date(),
-    };
-    this.users.set(defaultUser.id, defaultUser);
+    // Seed demo data
+    this.seedDemoData();
 
     // Create sample courses
     const courses: Course[] = [
@@ -100,6 +92,25 @@ export class MemStorage implements IStorage {
     ];
 
     courses.forEach(course => this.courses.set(course.id, course));
+  }
+
+  private async seedDemoData() {
+    // Create demo user with hashed password
+    const hashedPassword = await bcrypt.hash("password123", 10);
+    const defaultUser: User = {
+      id: "user-1",
+      username: "alex.chen",
+      email: "alex.chen@university.edu",
+      password: hashedPassword,
+      name: "Alex Chen",
+      major: "Computer Science",
+      level: 7,
+      xp: 2340,
+      studyStreak: 7,
+      darkMode: false,
+      createdAt: new Date(),
+    };
+    this.users.set(defaultUser.id, defaultUser);
 
     // Create sample tasks
     const tasks: Task[] = [
@@ -195,14 +206,20 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values()).find(user => user.username === username);
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(user => user.email === email);
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
     const user: User = { 
-      ...insertUser, 
+      ...insertUser,
+      major: insertUser.major || null,
       id, 
       level: 1,
       xp: 0,
       studyStreak: 0,
+      darkMode: false,
       createdAt: new Date() 
     };
     this.users.set(id, user);
@@ -228,7 +245,14 @@ export class MemStorage implements IStorage {
 
   async createCourse(insertCourse: InsertCourse): Promise<Course> {
     const id = randomUUID();
-    const course: Course = { ...insertCourse, id, createdAt: new Date() };
+    const course: Course = { 
+      ...insertCourse,
+      color: insertCourse.color || "#6366F1",
+      totalAssignments: insertCourse.totalAssignments || 0,
+      completedAssignments: insertCourse.completedAssignments || 0,
+      id, 
+      createdAt: new Date() 
+    };
     this.courses.set(id, course);
     return course;
   }
@@ -261,7 +285,12 @@ export class MemStorage implements IStorage {
   async createTask(insertTask: InsertTask): Promise<Task> {
     const id = randomUUID();
     const task: Task = { 
-      ...insertTask, 
+      ...insertTask,
+      courseId: insertTask.courseId || null,
+      description: insertTask.description || null,
+      priority: insertTask.priority || "medium",
+      status: insertTask.status || "not_started",
+      xpReward: insertTask.xpReward || 15,
       id, 
       createdAt: new Date(),
       completedAt: null,
@@ -297,7 +326,9 @@ export class MemStorage implements IStorage {
   async createAchievement(insertAchievement: InsertAchievement): Promise<Achievement> {
     const id = randomUUID();
     const achievement: Achievement = { 
-      ...insertAchievement, 
+      ...insertAchievement,
+      icon: insertAchievement.icon || "fas fa-trophy",
+      xpAwarded: insertAchievement.xpAwarded || 0,
       id, 
       unlockedAt: new Date() 
     };
@@ -313,7 +344,9 @@ export class MemStorage implements IStorage {
   async createSyllabus(insertSyllabus: InsertSyllabus): Promise<Syllabus> {
     const id = randomUUID();
     const syllabus: Syllabus = { 
-      ...insertSyllabus, 
+      ...insertSyllabus,
+      courseId: insertSyllabus.courseId || null,
+      parsedData: insertSyllabus.parsedData || null,
       id, 
       uploadedAt: new Date() 
     };

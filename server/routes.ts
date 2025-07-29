@@ -1,6 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { AuthService, loginSchema, signupSchema } from "./auth";
+import { authenticateToken, type AuthRequest } from "./middleware/auth";
 import { insertTaskSchema, insertCourseSchema, insertSyllabusSchema } from "@shared/schema";
 import multer from "multer";
 
@@ -11,30 +13,60 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Current user (simplified for MVP - in production would use proper auth)
-  const CURRENT_USER_ID = "user-1";
+  const authService = new AuthService(storage);
 
-  // User routes
-  app.get("/api/user", async (req, res) => {
+  // Authentication routes
+  app.post("/api/auth/signup", async (req, res) => {
     try {
-      const user = await storage.getUser(CURRENT_USER_ID);
+      const validatedData = signupSchema.parse(req.body);
+      const result = await authService.signup(validatedData);
+      res.status(201).json(result);
+    } catch (error) {
+      if (error instanceof Error) {
+        res.status(400).json({ error: error.message });
+      } else {
+        res.status(500).json({ error: "Internal server error" });
+      }
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const validatedData = loginSchema.parse(req.body);
+      const result = await authService.login(validatedData);
+      res.json(result);
+    } catch (error) {
+      if (error instanceof Error) {
+        res.status(401).json({ error: error.message });
+      } else {
+        res.status(500).json({ error: "Internal server error" });
+      }
+    }
+  });
+
+  // User routes (protected)
+  app.get("/api/user", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const user = await storage.getUser(req.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
-      res.json(user);
+      // Don't send password to frontend
+      const { password, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch user" });
     }
   });
 
-  app.patch("/api/user/xp", async (req, res) => {
+  app.patch("/api/user/xp", authenticateToken, async (req: AuthRequest, res) => {
     try {
       const { xp } = req.body;
       if (typeof xp !== "number") {
         return res.status(400).json({ message: "XP must be a number" });
       }
 
-      const user = await storage.getUser(CURRENT_USER_ID);
+      const user = await storage.getUser(req.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -42,7 +74,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const newXp = user.xp + xp;
       const newLevel = Math.floor(newXp / 1000) + 1; // Level up every 1000 XP
 
-      const updatedUser = await storage.updateUser(CURRENT_USER_ID, {
+      const updatedUser = await storage.updateUser(req.userId!, {
         xp: newXp,
         level: newLevel,
       });
@@ -53,21 +85,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Course routes
-  app.get("/api/courses", async (req, res) => {
+  // Course routes (protected)
+  app.get("/api/courses", authenticateToken, async (req: AuthRequest, res) => {
     try {
-      const courses = await storage.getCoursesByUserId(CURRENT_USER_ID);
+      const courses = await storage.getCoursesByUserId(req.userId!);
       res.json(courses);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch courses" });
     }
   });
 
-  app.post("/api/courses", async (req, res) => {
+  app.post("/api/courses", authenticateToken, async (req: AuthRequest, res) => {
     try {
       const courseData = insertCourseSchema.parse({
         ...req.body,
-        userId: CURRENT_USER_ID,
+        userId: req.userId!,
       });
       const course = await storage.createCourse(courseData);
       res.status(201).json(course);
@@ -76,21 +108,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Task routes
-  app.get("/api/tasks", async (req, res) => {
+  // Task routes (protected)
+  app.get("/api/tasks", authenticateToken, async (req: AuthRequest, res) => {
     try {
-      const tasks = await storage.getTasksByUserId(CURRENT_USER_ID);
+      const tasks = await storage.getTasksByUserId(req.userId!);
       res.json(tasks);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch tasks" });
     }
   });
 
-  app.post("/api/tasks", async (req, res) => {
+  app.post("/api/tasks", authenticateToken, async (req: AuthRequest, res) => {
     try {
       const taskData = insertTaskSchema.parse({
         ...req.body,
-        userId: CURRENT_USER_ID,
+        userId: req.userId!,
         dueDate: new Date(req.body.dueDate),
       });
       const task = await storage.createTask(taskData);
@@ -100,7 +132,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/tasks/:id", async (req, res) => {
+  app.patch("/api/tasks/:id", authenticateToken, async (req: AuthRequest, res) => {
     try {
       const { id } = req.params;
       const updates = req.body;
@@ -116,11 +148,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Award XP if task is completed
       if (updates.status === "completed") {
-        const user = await storage.getUser(CURRENT_USER_ID);
+        const user = await storage.getUser(req.userId!);
         if (user) {
           const newXp = user.xp + task.xpReward;
           const newLevel = Math.floor(newXp / 1000) + 1;
-          await storage.updateUser(CURRENT_USER_ID, {
+          await storage.updateUser(req.userId!, {
             xp: newXp,
             level: newLevel,
           });
@@ -133,7 +165,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/tasks/:id", async (req, res) => {
+  app.delete("/api/tasks/:id", authenticateToken, async (req: AuthRequest, res) => {
     try {
       const { id } = req.params;
       const success = await storage.deleteTask(id);
@@ -146,18 +178,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Achievement routes
-  app.get("/api/achievements", async (req, res) => {
+  // Achievement routes (protected)
+  app.get("/api/achievements", authenticateToken, async (req: AuthRequest, res) => {
     try {
-      const achievements = await storage.getAchievementsByUserId(CURRENT_USER_ID);
+      const achievements = await storage.getAchievementsByUserId(req.userId!);
       res.json(achievements);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch achievements" });
     }
   });
 
-  // Syllabus upload route
-  app.post("/api/syllabus/upload", upload.single("file"), async (req, res) => {
+  // Syllabus upload route (protected)
+  app.post("/api/syllabus/upload", authenticateToken, upload.single("file"), async (req: AuthRequest, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -188,7 +220,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const syllabusData = insertSyllabusSchema.parse({
-        userId: CURRENT_USER_ID,
+        userId: req.userId!,
         courseId,
         filename: req.file.originalname,
         content,
@@ -206,11 +238,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Stats route for dashboard
-  app.get("/api/stats", async (req, res) => {
+  // Stats route for dashboard (protected)
+  app.get("/api/stats", authenticateToken, async (req: AuthRequest, res) => {
     try {
-      const tasks = await storage.getTasksByUserId(CURRENT_USER_ID);
-      const user = await storage.getUser(CURRENT_USER_ID);
+      const tasks = await storage.getTasksByUserId(req.userId!);
+      const user = await storage.getUser(req.userId!);
       
       const completedTasks = tasks.filter(task => task.status === "completed").length;
       const pendingTasks = tasks.filter(task => task.status !== "completed").length;

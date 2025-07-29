@@ -3,6 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider, useAuth } from "@/lib/auth";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Calendar from "@/pages/calendar";
@@ -11,6 +12,7 @@ import Upload from "@/pages/upload";
 import Progress from "@/pages/progress";
 import Achievements from "@/pages/achievements";
 import WeeklyPlannerPage from "@/pages/weekly-planner";
+import Auth from "@/pages/auth";
 import Sidebar from "@/components/layout/sidebar";
 
 function Router() {
@@ -33,12 +35,24 @@ function Router() {
   );
 }
 
+function AppContent() {
+  const { isAuthenticated, login } = useAuth();
+
+  if (!isAuthenticated) {
+    return <Auth onAuthSuccess={login} />;
+  }
+
+  return <Router />;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster />
-        <Router />
+        <AuthProvider>
+          <Toaster />
+          <AppContent />
+        </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

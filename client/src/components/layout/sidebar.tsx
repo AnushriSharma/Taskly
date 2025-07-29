@@ -1,7 +1,9 @@
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { User } from "@shared/schema";
+import { useAuth } from "@/lib/auth";
 import { calculateXpToNextLevel } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { 
   Home, 
   Calendar, 
@@ -11,7 +13,8 @@ import {
   Trophy, 
   Settings,
   Check,
-  CalendarDays
+  CalendarDays,
+  LogOut
 } from "lucide-react";
 
 const navigation = [
@@ -26,6 +29,7 @@ const navigation = [
 
 export default function Sidebar() {
   const [location] = useLocation();
+  const { logout } = useAuth();
   
   const { data: user } = useQuery<User>({
     queryKey: ["/api/user"],
@@ -102,8 +106,8 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Settings */}
-      <div className="p-4 border-t border-gray-200">
+      {/* Settings & Logout */}
+      <div className="p-4 border-t border-gray-200 space-y-2">
         <Link 
           href="/settings"
           className="flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
@@ -111,6 +115,15 @@ export default function Sidebar() {
           <Settings size={18} />
           <span>Settings</span>
         </Link>
+        
+        <Button
+          variant="ghost"
+          className="w-full justify-start px-4 py-3 text-gray-700 hover:bg-gray-100"
+          onClick={logout}
+        >
+          <LogOut size={18} className="mr-3" />
+          <span>Logout</span>
+        </Button>
       </div>
     </aside>
   );
