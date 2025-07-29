@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, relations } from "drizzle-orm";
 import { pgTable, text, varchar, integer, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -63,6 +63,53 @@ export const syllabi = pgTable("syllabi", {
   uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
 });
 
+// Relations
+export const usersRelations = relations(users, ({ many }) => ({
+  courses: many(courses),
+  tasks: many(tasks),
+  achievements: many(achievements),
+  syllabi: many(syllabi),
+}));
+
+export const coursesRelations = relations(courses, ({ one, many }) => ({
+  user: one(users, {
+    fields: [courses.userId],
+    references: [users.id],
+  }),
+  tasks: many(tasks),
+  syllabi: many(syllabi),
+}));
+
+export const tasksRelations = relations(tasks, ({ one }) => ({
+  user: one(users, {
+    fields: [tasks.userId],
+    references: [users.id],
+  }),
+  course: one(courses, {
+    fields: [tasks.courseId],
+    references: [courses.id],
+  }),
+}));
+
+export const achievementsRelations = relations(achievements, ({ one }) => ({
+  user: one(users, {
+    fields: [achievements.userId],
+    references: [users.id],
+  }),
+}));
+
+export const syllabiRelations = relations(syllabi, ({ one }) => ({
+  user: one(users, {
+    fields: [syllabi.userId],
+    references: [users.id],
+  }),
+  course: one(courses, {
+    fields: [syllabi.courseId],
+    references: [courses.id],
+  }),
+}));
+
+// Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -89,6 +136,7 @@ export const insertAchievementSchema = createInsertSchema(achievements).omit({
   unlockedAt: true,
 });
 
+// Types
 export type User = typeof users.$inferSelect;
 export type Course = typeof courses.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
