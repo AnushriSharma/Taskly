@@ -5,6 +5,7 @@ import { AuthService, loginSchema, signupSchema } from "./auth";
 import { authenticateToken, type AuthRequest } from "./middleware/auth";
 import { insertTaskSchema, insertCourseSchema, insertSyllabusSchema } from "@shared/schema";
 import multer from "multer";
+import { parseSyllabusWithAI, summarizeText } from "./openai";
 
 // Configure multer for file uploads
 const upload = multer({ 
@@ -251,46 +252,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      const content = req.file.buffer.toString("utf-8");
-      const courseId = req.body.courseId || null;
-
-      // Basic text parsing - extract potential assignment keywords
-      const assignmentKeywords = [
-        "assignment", "homework", "project", "quiz", "exam", "test", 
-        "paper", "essay", "report", "presentation", "lab", "midterm", "final"
-      ];
+      let content: string;
       
-      const lines = content.split("\n");
-      const parsedAssignments = [];
-      
-      for (const line of lines) {
-        const lowerLine = line.toLowerCase();
-        if (assignmentKeywords.some(keyword => lowerLine.includes(keyword))) {
-          // Try to extract dates (basic regex for common date formats)
-          const dateMatches = line.match(/\b(\d{1,2}\/\d{1,2}\/\d{4}|\d{1,2}-\d{1,2}-\d{4}|due\s+\w+\s+\d{1,2})/i);
-          parsedAssignments.push({
-            title: line.trim(),
-            detectedDate: dateMatches ? dateMatches[0] : null,
-          });
+      // Check if file is PDF and extract text
+      if (req.file.mimetype === "application/pdf") {
+        try {
+          const pdfParse = await import("pdf-parse");
+          const pdfData = await (pdfParse.default as any)(req.file.buffer);
+          content = pdfData.text;
+        } catch (pdfError) {
+          return res.status(400).json({ message: "Failed to parse PDF file" });
         }
+      } else if (req.file.mimetype === "text/plain") {
+        content = req.file.buffer.toString("utf-8");
+      } else {
+        return res.status(400).json({ message: "Only PDF and text files are supported" });
       }
+
+      if (!content.trim()) {
+        return res.status(400).json({ message: "No text content found in file" });
+      }
+
+      // Use AI to parse the syllabus content
+      const parsedSyllabus = await parseSyllabusWithAI(content);
+      
+      // Summarize content for storage
+      const summarizedContent = await summarizeText(content, 2000);
+
+      const courseId = req.body.courseId || null;
 
       const syllabusData = insertSyllabusSchema.parse({
         userId: req.userId!,
         courseId,
         filename: req.file.originalname,
-        content,
-        parsedData: JSON.stringify(parsedAssignments),
+        content: summarizedContent,
+        parsedData: JSON.stringify(parsedSyllabus),
       });
 
       const syllabus = await storage.createSyllabus(syllabusData);
+      
       res.status(201).json({ 
         syllabus, 
-        parsedAssignments,
-        message: `Successfully uploaded and parsed ${parsedAssignments.length} potential assignments`
+        parsedSyllabus,
+        message: `Successfully uploaded and parsed syllabus. Found ${parsedSyllabus.totalAssignments} assignments for ${parsedSyllabus.courseName}`
       });
     } catch (error) {
-      res.status(500).json({ message: "Failed to upload syllabus" });
+      console.error("Syllabus upload error:", error);
+      res.status(500).json({ 
+        message: "Failed to upload and parse syllabus",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Create tasks from parsed syllabus (protected)
+  app.post("/api/syllabus/:id/create-tasks", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const { id } = req.params;
+      const { courseId, selectedAssignments } = req.body;
+
+      if (!courseId) {
+        return res.status(400).json({ message: "Course ID is required" });
+      }
+
+      const syllabus = await storage.getSyllabus(id);
+      if (!syllabus || syllabus.userId !== req.userId!) {
+        return res.status(404).json({ message: "Syllabus not found" });
+      }
+
+      const parsedData = JSON.parse(syllabus.parsedData || "{}");
+      const assignmentsToCreate = selectedAssignments || parsedData.assignments || [];
+
+      const createdTasks = [];
+      for (const assignment of assignmentsToCreate) {
+        try {
+          const taskData = insertTaskSchema.parse({
+            userId: req.userId!,
+            courseId,
+            title: assignment.title,
+            description: assignment.description,
+            dueDate: new Date(assignment.dueDate),
+            priority: assignment.priority,
+            status: "not_started",
+            xpReward: assignment.xpReward,
+          });
+
+          const task = await storage.createTask(taskData);
+          createdTasks.push(task);
+        } catch (taskError) {
+          console.error("Error creating task:", assignment.title, taskError);
+          // Continue with other tasks even if one fails
+        }
+      }
+
+      res.json({ 
+        createdTasks,
+        message: `Successfully created ${createdTasks.length} tasks from syllabus`
+      });
+    } catch (error) {
+      console.error("Create tasks error:", error);
+      res.status(500).json({ message: "Failed to create tasks from syllabus" });
+    }
+  });
+
+  // Get syllabi for user (protected)
+  app.get("/api/syllabus", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const syllabi = await storage.getSyllabusByUserId(req.userId!);
+      res.json(syllabi);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch syllabi" });
     }
   });
 

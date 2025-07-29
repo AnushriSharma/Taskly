@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a full-stack academic task management application built with React, Express.js, TypeScript, and PostgreSQL. The application helps students manage their academic tasks, track progress, earn XP points, and upload syllabi for automatic task extraction.
+This is a full-stack academic task management application built with React, Express.js, TypeScript, and PostgreSQL. The application helps students manage their academic tasks, track progress, earn XP points, and upload syllabi for automatic AI-powered task extraction using OpenAI.
 
 ## User Preferences
 
@@ -44,7 +44,7 @@ Preferred communication style: Simple, everyday language.
 4. **Calendar View**: Monthly calendar grid with task visualization, navigation between months, and today's task summary
 5. **Progress Tracking**: XP system, levels, and course completion rates
 6. **Achievements**: Gamification with badges and rewards
-7. **Syllabus Upload**: File upload system for automatic task creation
+7. **AI-Powered Syllabus Upload**: Upload PDF/TXT files with OpenAI-powered parsing to automatically extract assignments, due dates, and course information
 
 ### UI Components
 - Comprehensive component library using Radix UI primitives

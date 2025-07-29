@@ -5,14 +5,36 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { CloudUpload, FileText, CheckCircle } from "lucide-react";
+import { CloudUpload, FileText, CheckCircle, Eye, Plus, Calendar, AlertCircle } from "lucide-react";
 import { Course, Syllabus } from "@shared/schema";
+
+interface ParsedAssignment {
+  title: string;
+  description: string;
+  dueDate: string;
+  priority: "low" | "medium" | "high";
+  xpReward: number;
+}
+
+interface ParsedSyllabus {
+  courseName: string;
+  courseCode: string;
+  assignments: ParsedAssignment[];
+  totalAssignments: number;
+}
 
 export default function Upload() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedCourse, setSelectedCourse] = useState("");
   const [isDragOver, setIsDragOver] = useState(false);
+  const [parsedSyllabus, setParsedSyllabus] = useState<ParsedSyllabus | null>(null);
+  const [syllabusId, setSyllabusId] = useState<string>("");
+  const [selectedAssignments, setSelectedAssignments] = useState<ParsedAssignment[]>([]);
+  const [showReviewDialog, setShowReviewDialog] = useState(false);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -48,7 +70,13 @@ export default function Upload() {
         description: data.message,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/syllabus"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      
+      // Set parsed data for review
+      setParsedSyllabus(data.parsedSyllabus);
+      setSyllabusId(data.syllabus.id);
+      setSelectedAssignments(data.parsedSyllabus.assignments || []);
+      setShowReviewDialog(true);
+      
       setSelectedFile(null);
       setSelectedCourse("");
     },
@@ -61,6 +89,84 @@ export default function Upload() {
     },
   });
 
+  const createTasksMutation = useMutation({
+    mutationFn: async ({ syllabusId, courseId, assignments }: { 
+      syllabusId: string; 
+      courseId: string; 
+      assignments: ParsedAssignment[] 
+    }) => {
+      const response = await fetch(`/api/syllabus/${syllabusId}/create-tasks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          courseId, 
+          selectedAssignments: assignments 
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to create tasks");
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Tasks created!",
+        description: data.message,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      setShowReviewDialog(false);
+      setParsedSyllabus(null);
+      setSelectedAssignments([]);
+    },
+    onError: () => {
+      toast({
+        title: "Failed to create tasks",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCreateTasks = () => {
+    if (!selectedCourse || !syllabusId || selectedAssignments.length === 0) {
+      toast({
+        title: "Missing information",
+        description: "Please select a course and at least one assignment.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createTasksMutation.mutate({
+      syllabusId,
+      courseId: selectedCourse,
+      assignments: selectedAssignments,
+    });
+  };
+
+  const toggleAssignment = (assignment: ParsedAssignment) => {
+    setSelectedAssignments(prev => {
+      const isSelected = prev.some(a => a.title === assignment.title);
+      if (isSelected) {
+        return prev.filter(a => a.title !== assignment.title);
+      } else {
+        return [...prev, assignment];
+      }
+    });
+  };
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case "high": return "bg-red-100 text-red-800";
+      case "medium": return "bg-yellow-100 text-yellow-800";
+      case "low": return "bg-green-100 text-green-800";
+      default: return "bg-gray-100 text-gray-800";
+    }
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
@@ -72,12 +178,12 @@ export default function Upload() {
   };
 
   const handleFileSelect = (file: File) => {
-    const allowedTypes = ['application/pdf', 'text/plain', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    const allowedTypes = ['application/pdf', 'text/plain'];
     
     if (!allowedTypes.includes(file.type)) {
       toast({
         title: "Invalid file type",
-        description: "Please upload a PDF, DOC, DOCX, or TXT file.",
+        description: "Please upload a PDF or TXT file.",
         variant: "destructive",
       });
       return;
@@ -180,7 +286,7 @@ export default function Upload() {
                         {uploadMutation.isPending ? "Uploading..." : "Drop your syllabus here or click to browse"}
                       </p>
                       <p className="text-xs text-gray-500">
-                        PDF, DOC, DOCX, or TXT files (max 10MB)
+                        PDF or TXT files (max 10MB)
                       </p>
                     </div>
                   )}
@@ -188,7 +294,7 @@ export default function Upload() {
                   <Input
                     id="file-input"
                     type="file"
-                    accept=".pdf,.doc,.docx,.txt"
+                    accept=".pdf,.txt"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) handleFileSelect(file);
@@ -246,7 +352,7 @@ export default function Upload() {
                       </p>
                       {syllabus.parsedData && (
                         <p className="text-xs text-green-600">
-                          {JSON.parse(syllabus.parsedData).length} assignments detected
+                          {JSON.parse(syllabus.parsedData).totalAssignments || 0} assignments detected
                         </p>
                       )}
                     </div>
@@ -257,6 +363,111 @@ export default function Upload() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Review Parsed Syllabus Dialog */}
+      <Dialog open={showReviewDialog} onOpenChange={setShowReviewDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center space-x-2">
+              <Eye className="w-5 h-5" />
+              <span>Review Parsed Assignments</span>
+            </DialogTitle>
+          </DialogHeader>
+          
+          {parsedSyllabus && (
+            <div className="space-y-6">
+              <div className="bg-blue-50 p-4 rounded-lg">
+                <h3 className="font-semibold text-blue-900">{parsedSyllabus.courseName}</h3>
+                <p className="text-blue-700">{parsedSyllabus.courseCode}</p>
+                <p className="text-sm text-blue-600 mt-1">
+                  Found {parsedSyllabus.totalAssignments} assignments
+                </p>
+              </div>
+
+              <div>
+                <Label htmlFor="review-course">Select Course for Tasks</Label>
+                <Select value={selectedCourse} onValueChange={setSelectedCourse}>
+                  <SelectTrigger className="mt-2">
+                    <SelectValue placeholder="Choose course to add tasks to..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {courses?.map((course) => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {course.name} ({course.code})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <h4 className="font-medium mb-3">Select assignments to create as tasks:</h4>
+                <div className="space-y-3 max-h-80 overflow-y-auto">
+                  {parsedSyllabus.assignments.map((assignment, index) => {
+                    const isSelected = selectedAssignments.some(a => a.title === assignment.title);
+                    return (
+                      <div
+                        key={index}
+                        className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                          isSelected ? "border-primary bg-primary/5" : "border-gray-200 hover:border-gray-300"
+                        }`}
+                        onClick={() => toggleAssignment(assignment)}
+                      >
+                        <div className="flex items-start space-x-3">
+                          <Checkbox 
+                            checked={isSelected} 
+                            onChange={() => toggleAssignment(assignment)}
+                            className="mt-1"
+                          />
+                          <div className="flex-1 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <h5 className="font-medium">{assignment.title}</h5>
+                              <div className="flex items-center space-x-2">
+                                <Badge className={getPriorityColor(assignment.priority)}>
+                                  {assignment.priority}
+                                </Badge>
+                                <Badge variant="outline">
+                                  {assignment.xpReward} XP
+                                </Badge>
+                              </div>
+                            </div>
+                            <p className="text-sm text-gray-600">{assignment.description}</p>
+                            <div className="flex items-center space-x-1 text-sm text-gray-500">
+                              <Calendar className="w-4 h-4" />
+                              <span>Due: {new Date(assignment.dueDate).toLocaleDateString()}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-between items-center pt-4 border-t">
+                <p className="text-sm text-gray-600">
+                  {selectedAssignments.length} of {parsedSyllabus.assignments.length} assignments selected
+                </p>
+                <div className="space-x-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowReviewDialog(false)}
+                    disabled={createTasksMutation.isPending}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleCreateTasks}
+                    disabled={!selectedCourse || selectedAssignments.length === 0 || createTasksMutation.isPending}
+                  >
+                    {createTasksMutation.isPending ? "Creating..." : `Create ${selectedAssignments.length} Tasks`}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
