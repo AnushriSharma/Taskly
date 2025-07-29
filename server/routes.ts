@@ -321,20 +321,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const parsedData = JSON.parse(syllabus.parsedData || "{}");
-      const assignmentsToCreate = selectedAssignments || parsedData.assignments || [];
+      const allAssignments = parsedData.assignments || [];
+      
+      // If selectedAssignments is provided, use indices to get actual assignments
+      const assignmentsToCreate = selectedAssignments 
+        ? selectedAssignments.map((index: number) => allAssignments[index]).filter(Boolean)
+        : allAssignments;
 
+      console.log("Assignments to create:", assignmentsToCreate);
+      
       const createdTasks = [];
       for (const assignment of assignmentsToCreate) {
         try {
+          console.log("Processing assignment:", assignment);
+          if (!assignment.title || !assignment.dueDate) {
+            console.error("Invalid assignment data:", assignment);
+            continue;
+          }
+
           const taskData = insertTaskSchema.parse({
             userId: req.userId!,
             courseId,
             title: assignment.title,
-            description: assignment.description,
+            description: assignment.description || "Course assignment",
             dueDate: new Date(assignment.dueDate),
-            priority: assignment.priority,
+            priority: assignment.priority || "medium",
             status: "not_started",
-            xpReward: assignment.xpReward,
+            xpReward: assignment.xpReward || 20,
           });
 
           const task = await storage.createTask(taskData);

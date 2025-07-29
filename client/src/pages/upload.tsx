@@ -131,7 +131,7 @@ export default function Upload() {
   });
 
   const handleCreateTasks = () => {
-    if (!selectedCourse || !syllabusId || selectedAssignments.length === 0) {
+    if (!selectedCourse || selectedCourse === "none" || !syllabusId || selectedAssignments.length === 0) {
       toast({
         title: "Missing information",
         description: "Please select a course and at least one assignment.",
@@ -215,7 +215,7 @@ export default function Upload() {
 
     uploadMutation.mutate({
       file: selectedFile,
-      courseId: selectedCourse || undefined,
+      courseId: selectedCourse && selectedCourse !== "none" ? selectedCourse : undefined,
     });
   };
 
@@ -242,7 +242,7 @@ export default function Upload() {
                     <SelectValue placeholder="Select a course..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">No course selected</SelectItem>
+                    <SelectItem value="none">No course selected</SelectItem>
                     {courses?.map((course) => (
                       <SelectItem key={course.id} value={course.id}>
                         {course.name}
@@ -458,7 +458,7 @@ export default function Upload() {
                   </Button>
                   <Button
                     onClick={handleCreateTasks}
-                    disabled={!selectedCourse || selectedAssignments.length === 0 || createTasksMutation.isPending}
+                    disabled={!selectedCourse || selectedCourse === "none" || selectedAssignments.length === 0 || createTasksMutation.isPending}
                   >
                     {createTasksMutation.isPending ? "Creating..." : `Create ${selectedAssignments.length} Tasks`}
                   </Button>
