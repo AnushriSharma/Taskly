@@ -33,9 +33,17 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
   const createTaskMutation = useMutation({
     mutationFn: async (taskData: InsertTask) => {
       const response = await apiRequest("POST", "/api/tasks", taskData);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("Task creation failed:", errorData);
+        throw new Error(errorData.error || "Failed to create task");
+      }
+      
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("Task created successfully:", data);
       toast({
         title: "Task created!",
         description: "Your task has been added successfully.",
@@ -51,10 +59,22 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
         xpReward: 15,
       });
     },
-    onError: () => {
+    onError: (error: Error) => {
+      console.error("Task creation error:", error);
+      
+      let errorMessage = "Failed to create task. Please try again.";
+      
+      if (error.message.includes("complete all fields")) {
+        errorMessage = "Please complete all fields before submitting.";
+      } else if (error.message.includes("Invalid due date")) {
+        errorMessage = "Please select a valid due date.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "Error",
-        description: "Failed to create task. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -63,20 +83,63 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.title || !formData.dueDate) {
+    // Client-side validation
+    if (!formData.title.trim()) {
+      console.log("Validation failed: Missing title");
       toast({
-        title: "Missing fields",
-        description: "Please fill in the title and due date.",
+        title: "Missing title",
+        description: "Please enter a task title.",
         variant: "destructive",
       });
       return;
     }
 
+    if (!formData.dueDate) {
+      console.log("Validation failed: Missing due date");
+      toast({
+        title: "Missing due date",
+        description: "Please select a due date.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate due date is not in the past
+    const selectedDate = new Date(formData.dueDate);
+    const now = new Date();
+    
+    if (isNaN(selectedDate.getTime())) {
+      console.log("Validation failed: Invalid due date format");
+      toast({
+        title: "Invalid date",
+        description: "Please select a valid due date.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (selectedDate < now) {
+      console.log("Validation failed: Due date in the past");
+      toast({
+        title: "Invalid due date",
+        description: "Due date cannot be in the past.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    console.log("Creating task with data:", {
+      title: formData.title,
+      dueDate: formData.dueDate,
+      priority: formData.priority,
+      courseId: formData.courseId
+    });
+
     const taskData: InsertTask = {
       userId: "user-1", // This would come from auth in a real app
-      title: formData.title,
+      title: formData.title.trim(),
       courseId: formData.courseId || null,
-      dueDate: new Date(formData.dueDate),
+      dueDate: selectedDate,
       priority: formData.priority as "low" | "medium" | "high",
       status: "not_started",
       xpReward: formData.xpReward,

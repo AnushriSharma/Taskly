@@ -120,15 +120,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/tasks", authenticateToken, async (req: AuthRequest, res) => {
     try {
+      // Validate required fields
+      if (!req.body.title || !req.body.dueDate) {
+        console.error("Task creation failed: Missing required fields", { 
+          title: req.body.title, 
+          dueDate: req.body.dueDate 
+        });
+        return res.status(400).json({ 
+          error: "Please complete all fields before submitting.",
+          details: "Title and due date are required"
+        });
+      }
+
+      // Validate due date format
+      const dueDate = new Date(req.body.dueDate);
+      if (isNaN(dueDate.getTime())) {
+        console.error("Task creation failed: Invalid due date format", { dueDate: req.body.dueDate });
+        return res.status(400).json({ 
+          error: "Invalid due date format. Please select a valid date.",
+          details: "Due date must be a valid date"
+        });
+      }
+
+      // Parse and validate task data with schema
       const taskData = insertTaskSchema.parse({
         ...req.body,
         userId: req.userId!,
-        dueDate: new Date(req.body.dueDate),
+        dueDate: dueDate,
       });
+
+      console.log("Creating task:", { title: taskData.title, dueDate: taskData.dueDate });
+      
       const task = await storage.createTask(taskData);
+      
+      if (!task) {
+        console.error("Task creation failed: Storage insert failed");
+        return res.status(500).json({ 
+          error: "Task creation failed. Try again.",
+          details: "Failed to save task to database"
+        });
+      }
+
+      console.log("Task created successfully:", { id: task.id, title: task.title });
       res.status(201).json(task);
     } catch (error) {
-      res.status(400).json({ message: "Invalid task data" });
+      console.error("Task creation error:", error);
+      
+      if (error instanceof Error) {
+        // Handle Zod validation errors
+        if (error.message.includes("Required") || error.message.includes("Invalid")) {
+          return res.status(400).json({ 
+            error: "Please complete all fields before submitting.",
+            details: error.message
+          });
+        }
+        
+        return res.status(400).json({ 
+          error: "Task creation failed. Try again.",
+          details: error.message
+        });
+      }
+      
+      res.status(500).json({ 
+        error: "Task creation failed. Try again.",
+        details: "Internal server error"
+      });
     }
   });
 

@@ -283,33 +283,55 @@ export class MemStorage implements IStorage {
   }
 
   async createTask(insertTask: InsertTask): Promise<Task> {
-    const id = randomUUID();
-    const task: Task = { 
-      ...insertTask,
-      courseId: insertTask.courseId || null,
-      description: insertTask.description || null,
-      priority: insertTask.priority || "medium",
-      status: insertTask.status || "not_started",
-      xpReward: insertTask.xpReward || 15,
-      id, 
-      createdAt: new Date(),
-      completedAt: null,
-    };
-    this.tasks.set(id, task);
-    return task;
+    try {
+      // Validate required fields
+      if (!insertTask.title || !insertTask.dueDate || !insertTask.userId) {
+        console.error("Storage createTask failed: Missing required fields", insertTask);
+        throw new Error("Missing required fields: title, dueDate, and userId are required");
+      }
+
+      const id = randomUUID();
+      const task: Task = { 
+        ...insertTask,
+        courseId: insertTask.courseId || null,
+        description: insertTask.description || null,
+        priority: insertTask.priority || "medium",
+        status: insertTask.status || "not_started",
+        xpReward: insertTask.xpReward || 15,
+        id, 
+        createdAt: new Date(),
+        completedAt: null,
+      };
+
+      console.log("Storing task in memory:", { id, title: task.title });
+      this.tasks.set(id, task);
+
+      // Verify the task was stored
+      const storedTask = this.tasks.get(id);
+      if (!storedTask) {
+        console.error("Storage createTask failed: Task not found after insert", { id });
+        throw new Error("Failed to store task");
+      }
+
+      console.log("Task stored successfully:", { id, title: storedTask.title });
+      return task;
+    } catch (error) {
+      console.error("Storage createTask error:", error);
+      throw error;
+    }
   }
 
   async updateTask(id: string, updates: Partial<Task>): Promise<Task | undefined> {
     const task = this.tasks.get(id);
     if (!task) return undefined;
-    
+
     const updatedTask = { ...task, ...updates };
-    
+
     // Set completedAt if status is changing to completed
     if (updates.status === "completed" && task.status !== "completed") {
       updatedTask.completedAt = new Date();
     }
-    
+
     this.tasks.set(id, updatedTask);
     return updatedTask;
   }
