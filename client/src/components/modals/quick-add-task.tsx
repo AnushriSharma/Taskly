@@ -134,10 +134,12 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
       title: formData.title,
       dueDate: formData.dueDate,
       priority: formData.priority,
-      courseId: formData.courseId
+      courseId: formData.courseId,
+      user: user
     });
 
     if (!user) {
+      console.error("No user found - authentication required");
       toast({
         title: "Authentication required",
         description: "Please log in to create tasks.",
@@ -145,6 +147,8 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
       });
       return;
     }
+
+    console.log("Authenticated user:", user);
 
     const taskData: InsertTask = {
       userId: user.id,
@@ -155,6 +159,8 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
       status: "not_started",
       xpReward: formData.xpReward,
     };
+
+    console.log("Sending task data:", taskData);
 
     createTaskMutation.mutate(taskData);
   };

@@ -55,6 +55,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const autoLogin = async () => {
     try {
+      console.log("Attempting auto-login...");
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: {
@@ -68,7 +69,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       if (response.ok) {
         const data = await response.json();
+        console.log("Auto-login successful:", data.user);
         login(data.user, data.token);
+      } else {
+        console.error("Auto-login failed - response not ok:", response.status);
       }
     } catch (error) {
       console.error("Auto-login failed:", error);
