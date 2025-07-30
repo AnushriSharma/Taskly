@@ -47,8 +47,33 @@ export function AuthProvider({ children }: AuthProviderProps) {
         localStorage.removeItem("taskly_token");
         localStorage.removeItem("taskly_user");
       }
+    } else {
+      // Auto-login for development purposes
+      autoLogin();
     }
   }, []);
+
+  const autoLogin = async () => {
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: "alex.chen@university.edu",
+          password: "password123"
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        login(data.user, data.token);
+      }
+    } catch (error) {
+      console.error("Auto-login failed:", error);
+    }
+  };
 
   const login = (userData: User, authToken: string) => {
     setUser(userData);
