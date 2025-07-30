@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Plus, Bell } from "lucide-react";
@@ -9,9 +9,34 @@ import CalendarWidget from "@/components/dashboard/calendar-widget";
 import AchievementsWidget from "@/components/dashboard/achievements-widget";
 import ProgressOverview from "@/components/dashboard/progress-overview";
 import QuickAddTask from "@/components/modals/quick-add-task";
+import WelcomeTour from "@/components/onboarding/welcome-tour";
+import SetupForm from "@/components/onboarding/setup-form";
+import { useAuth } from "@/lib/auth";
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [showWelcomeTour, setShowWelcomeTour] = useState(false);
+  const [showSetupForm, setShowSetupForm] = useState(false);
+
+  useEffect(() => {
+    // Check if user needs onboarding
+    const tourCompleted = localStorage.getItem("taskly_tour_completed");
+    const setupCompleted = localStorage.getItem("taskly_setup_completed");
+
+    if (!tourCompleted) {
+      setShowWelcomeTour(true);
+    } else if (!setupCompleted && user) {
+      setShowSetupForm(true);
+    }
+  }, [user]);
+
+  const handleTourComplete = () => {
+    setShowWelcomeTour(false);
+    if (!localStorage.getItem("taskly_setup_completed")) {
+      setShowSetupForm(true);
+    }
+  };
 
   const { data: stats } = useQuery({
     queryKey: ["/api/stats"],
@@ -34,7 +59,7 @@ export default function Dashboard() {
               <Plus className="mr-2 h-4 w-4" />
               Quick Add Task
             </Button>
-            
+
             {/* Notifications */}
             <div className="relative">
               <Button variant="ghost" size="icon">
@@ -78,6 +103,17 @@ export default function Dashboard() {
       <QuickAddTask 
         open={showQuickAdd} 
         onOpenChange={setShowQuickAdd} 
+      />
+
+      {/* Onboarding Components */}
+      <WelcomeTour 
+        open={showWelcomeTour} 
+        onOpenChange={handleTourComplete}
+      />
+
+      <SetupForm
+        open={showSetupForm}
+        onOpenChange={setShowSetupForm}
       />
     </>
   );

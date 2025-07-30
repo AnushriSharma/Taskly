@@ -5,14 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Filter } from "lucide-react";
+import { Plus, Filter, Edit, Trash2 } from "lucide-react";
 import { Task } from "@shared/schema";
 import { formatDateTime, getPriorityColor, getTaskStatusColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import QuickAddTask from "@/components/modals/quick-add-task";
+import EditTask from "@/components/modals/edit-task";
 
 export default function Tasks() {
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
   
@@ -208,12 +210,20 @@ export default function Tasks() {
                       </Select>
                       
                       <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditingTask(task)}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      
+                      <Button
                         variant="destructive"
                         size="sm"
                         onClick={() => deleteTaskMutation.mutate(task.id)}
                         disabled={deleteTaskMutation.isPending}
                       >
-                        Delete
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
@@ -227,6 +237,12 @@ export default function Tasks() {
       <QuickAddTask 
         open={showQuickAdd} 
         onOpenChange={setShowQuickAdd} 
+      />
+      
+      <EditTask
+        task={editingTask}
+        open={!!editingTask}
+        onOpenChange={(open) => !open && setEditingTask(null)}
       />
     </>
   );
