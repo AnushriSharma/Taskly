@@ -35,6 +35,11 @@ export default function Upload() {
   const [syllabusId, setSyllabusId] = useState<string>("");
   const [selectedAssignments, setSelectedAssignments] = useState<ParsedAssignment[]>([]);
   const [showReviewDialog, setShowReviewDialog] = useState(false);
+  const [editableAssignments, setEditableAssignments] = useState<ParsedAssignment[]>([]);
+  const [editableCourseName, setEditableCourseName] = useState("");
+  const [showCreateCourse, setShowCreateCourse] = useState(false);
+  const [newCourseName, setNewCourseName] = useState("");
+  const [newCourseCode, setNewCourseCode] = useState("");
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -84,6 +89,8 @@ export default function Upload() {
       setParsedSyllabus(data.parsedSyllabus);
       setSyllabusId(data.syllabus.id);
       setSelectedAssignments(data.parsedSyllabus.assignments || []);
+      setEditableAssignments(data.parsedSyllabus.assignments || []);
+      setEditableCourseName(data.parsedSyllabus.courseName || "");
       setShowReviewDialog(true);
       
       setSelectedFile(null);
@@ -93,6 +100,43 @@ export default function Upload() {
       toast({
         title: "Upload failed",
         description: "Please try again with a valid file.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createCourseMutation = useMutation({
+    mutationFn: async (courseData: { name: string; code: string }) => {
+      const response = await fetch("/api/courses", {
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("taskly_token")}`
+        },
+        body: JSON.stringify(courseData),
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to create course");
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Course created!",
+        description: `${data.name} has been added to your courses.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      setSelectedCourse(data.id);
+      setShowCreateCourse(false);
+      setNewCourseName("");
+      setNewCourseCode("");
+    },
+    onError: () => {
+      toast({
+        title: "Failed to create course",
+        description: "Please try again.",
         variant: "destructive",
       });
     },
@@ -159,7 +203,9 @@ export default function Upload() {
     createTasksMutation.mutate({
       syllabusId,
       courseId: selectedCourse,
-      assignments: selectedAssignments,
+      assignments: editableAssignments.filter(a => 
+        selectedAssignments.some(s => s.title === a.title)
+      ),
     });
   };
 
@@ -171,6 +217,30 @@ export default function Upload() {
       } else {
         return [...prev, assignment];
       }
+    });
+  };
+
+  const updateAssignmentTitle = (index: number, newTitle: string) => {
+    setEditableAssignments(prev => 
+      prev.map((assignment, i) => 
+        i === index ? { ...assignment, title: newTitle } : assignment
+      )
+    );
+  };
+
+  const handleCreateCourse = () => {
+    if (!newCourseName.trim()) {
+      toast({
+        title: "Course name required",
+        description: "Please enter a course name.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createCourseMutation.mutate({
+      name: newCourseName.trim(),
+      code: newCourseCode.trim() || newCourseName.trim().toUpperCase(),
     });
   };
 
@@ -393,41 +463,105 @@ export default function Upload() {
           {parsedSyllabus && (
             <div className="space-y-6">
               <div className="bg-blue-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-blue-900">{parsedSyllabus.courseName}</h3>
-                <p className="text-blue-700">{parsedSyllabus.courseCode}</p>
-                <p className="text-sm text-blue-600 mt-1">
-                  Found {parsedSyllabus.totalAssignments} assignments
-                </p>
+                <div className="space-y-2">
+                  <div>
+                    <Label htmlFor="course-name">Course Name (editable)</Label>
+                    <input
+                      id="course-name"
+                      type="text"
+                      value={editableCourseName}
+                      onChange={(e) => setEditableCourseName(e.target.value)}
+                      className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <p className="text-blue-700">{parsedSyllabus.courseCode}</p>
+                  <p className="text-sm text-blue-600 mt-1">
+                    Found {parsedSyllabus.totalAssignments} assignments
+                  </p>
+                </div>
               </div>
 
               <div>
-                <Label htmlFor="review-course">Select Course for Tasks</Label>
-                <Select value={selectedCourse} onValueChange={setSelectedCourse}>
-                  <SelectTrigger className="mt-2">
-                    <SelectValue placeholder="Choose course to add tasks to..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {courses?.map((course) => (
-                      <SelectItem key={course.id} value={course.id}>
-                        {course.name} ({course.code})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex items-center justify-between mb-2">
+                  <Label htmlFor="review-course">Select Course for Tasks</Label>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowCreateCourse(true)}
+                  >
+                    <Plus className="w-4 h-4 mr-1" />
+                    Create New Course
+                  </Button>
+                </div>
+                
+                {showCreateCourse ? (
+                  <div className="space-y-3 p-4 border rounded-lg bg-gray-50">
+                    <div>
+                      <Label htmlFor="new-course-name">Course Name</Label>
+                      <input
+                        id="new-course-name"
+                        type="text"
+                        value={newCourseName}
+                        onChange={(e) => setNewCourseName(e.target.value)}
+                        placeholder="e.g., Managing the Employment Relationship"
+                        className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="new-course-code">Course Code</Label>
+                      <input
+                        id="new-course-code"
+                        type="text"
+                        value={newCourseCode}
+                        onChange={(e) => setNewCourseCode(e.target.value)}
+                        placeholder="e.g., COMM 203"
+                        className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div className="flex space-x-2">
+                      <Button
+                        onClick={handleCreateCourse}
+                        disabled={createCourseMutation.isPending}
+                        size="sm"
+                      >
+                        {createCourseMutation.isPending ? "Creating..." : "Create Course"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowCreateCourse(false)}
+                        size="sm"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Select value={selectedCourse} onValueChange={setSelectedCourse}>
+                    <SelectTrigger className="mt-2">
+                      <SelectValue placeholder="Choose course to add tasks to..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {courses?.map((course) => (
+                        <SelectItem key={course.id} value={course.id}>
+                          {course.name} ({course.code})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
 
               <div>
-                <h4 className="font-medium mb-3">Select assignments to create as tasks:</h4>
+                <h4 className="font-medium mb-3">Select assignments to create as tasks (names are editable):</h4>
                 <div className="space-y-3 max-h-80 overflow-y-auto">
-                  {parsedSyllabus.assignments.map((assignment, index) => {
+                  {editableAssignments.map((assignment, index) => {
                     const isSelected = selectedAssignments.some(a => a.title === assignment.title);
                     return (
                       <div
                         key={index}
-                        className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                          isSelected ? "border-primary bg-primary/5" : "border-gray-200 hover:border-gray-300"
+                        className={`p-4 border rounded-lg transition-colors ${
+                          isSelected ? "border-primary bg-primary/5" : "border-gray-200"
                         }`}
-                        onClick={() => toggleAssignment(assignment)}
                       >
                         <div className="flex items-start space-x-3">
                           <Checkbox 
@@ -437,7 +571,18 @@ export default function Upload() {
                           />
                           <div className="flex-1 space-y-2">
                             <div className="flex items-center justify-between">
-                              <h5 className="font-medium">{assignment.title}</h5>
+                              <div className="flex-1 mr-4">
+                                <Label htmlFor={`task-title-${index}`} className="sr-only">
+                                  Task Title
+                                </Label>
+                                <input
+                                  id={`task-title-${index}`}
+                                  type="text"
+                                  value={assignment.title}
+                                  onChange={(e) => updateAssignmentTitle(index, e.target.value)}
+                                  className="w-full px-2 py-1 text-sm font-medium border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                              </div>
                               <div className="flex items-center space-x-2">
                                 <Badge className={getPriorityColor(assignment.priority)}>
                                   {assignment.priority}
