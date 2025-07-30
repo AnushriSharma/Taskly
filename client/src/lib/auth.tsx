@@ -80,6 +80,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const login = (userData: User, authToken: string) => {
+    console.log("Logging in user:", userData.username, "with token:", authToken.substring(0, 20) + "...");
     setUser(userData);
     setToken(authToken);
     localStorage.setItem("taskly_token", authToken);

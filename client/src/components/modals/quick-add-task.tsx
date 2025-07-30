@@ -34,6 +34,11 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
 
   const createTaskMutation = useMutation({
     mutationFn: async (taskData: InsertTask) => {
+      console.log("Sending task data with token:", {
+        taskData,
+        token: localStorage.getItem("taskly_token")?.substring(0, 20) + "..."
+      });
+      
       const response = await apiRequest("POST", "/api/tasks", taskData);
       
       if (!response.ok) {
