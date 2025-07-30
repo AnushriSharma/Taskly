@@ -17,7 +17,7 @@ interface QuickAddTaskProps {
 export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) {
   const [formData, setFormData] = useState({
     title: "",
-    courseId: "",
+    courseId: "none",
     dueDate: "",
     priority: "medium",
     xpReward: 15,
@@ -53,7 +53,7 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
       onOpenChange(false);
       setFormData({
         title: "",
-        courseId: "",
+        courseId: "none",
         dueDate: "",
         priority: "medium",
         xpReward: 15,
@@ -138,7 +138,7 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
     const taskData: InsertTask = {
       userId: "user-1", // This would come from auth in a real app
       title: formData.title.trim(),
-      courseId: formData.courseId || null,
+      courseId: formData.courseId && formData.courseId !== "none" ? formData.courseId : null,
       dueDate: selectedDate,
       priority: formData.priority as "low" | "medium" | "high",
       status: "not_started",
@@ -193,7 +193,7 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
                 <SelectValue placeholder="Select a course..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">No course selected</SelectItem>
+                <SelectItem value="none">No course selected</SelectItem>
                 {courses?.map((course) => (
                   <SelectItem key={course.id} value={course.id}>
                     {course.name}
