@@ -158,7 +158,7 @@ export default function Calendar() {
                 return (
                   <div
                     key={dayIndex}
-                    className={`min-h-[120px] p-2 border-r last:border-r-0 ${
+                    className={`min-h-[160px] p-2 border-r last:border-r-0 ${
                       !isCurrentMonth(date) 
                         ? 'bg-gray-50 text-gray-400' 
                         : isToday(date) 
@@ -179,36 +179,42 @@ export default function Calendar() {
                     
                     {/* Tasks */}
                     <div className="space-y-1">
-                      {/* Show up to 3 incomplete tasks */}
-                      {incompleteTasks.slice(0, 3).map(task => (
+                      {/* Show up to 2 incomplete tasks with full info */}
+                      {incompleteTasks.slice(0, 2).map(task => (
                         <div
                           key={task.id}
-                          className={`text-xs p-1 rounded ${getPriorityColor(task.priority)} cursor-pointer hover:opacity-80 leading-tight`}
+                          className={`text-xs p-2 rounded ${getPriorityColor(task.priority)} cursor-pointer hover:opacity-80 leading-tight mb-1`}
                           title={`${task.title} - Due: ${formatTime(task.dueDate)}`}
                         >
-                          <div className="line-clamp-2 break-words">
+                          <div className="break-words font-medium">
                             {task.title}
+                          </div>
+                          <div className="text-xs opacity-75 mt-1">
+                            {formatTime(task.dueDate)}
                           </div>
                         </div>
                       ))}
                       
                       {/* Show completed tasks with different styling */}
-                      {completedTasks.slice(0, 2).map(task => (
+                      {completedTasks.slice(0, 1).map(task => (
                         <div
                           key={task.id}
-                          className="text-xs p-1 rounded bg-green-100 text-green-800 opacity-75 cursor-pointer leading-tight"
+                          className="text-xs p-2 rounded bg-green-100 text-green-800 opacity-75 cursor-pointer leading-tight mb-1"
                           title={`${task.title} - Completed`}
                         >
-                          <div className="line-clamp-2 break-words">
+                          <div className="break-words font-medium">
                             ✓ {task.title}
+                          </div>
+                          <div className="text-xs opacity-75 mt-1">
+                            Completed
                           </div>
                         </div>
                       ))}
                       
                       {/* Show "and X more" if there are more tasks */}
-                      {dayTasks.length > 5 && (
-                        <div className="text-xs text-gray-500 p-1">
-                          +{dayTasks.length - 5} more
+                      {dayTasks.length > 3 && (
+                        <div className="text-xs text-gray-500 p-1 font-medium">
+                          +{dayTasks.length - 3} more
                         </div>
                       )}
                     </div>
