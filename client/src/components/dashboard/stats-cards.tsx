@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle, Clock, Star, Flame } from "lucide-react";
+import { Clock, Star, Flame, Calendar, Trophy } from "lucide-react";
 
 export default function StatsCards() {
   const { data: stats, isLoading } = useQuery({
@@ -9,13 +9,13 @@ export default function StatsCards() {
 
   const cards = [
     {
-      title: "Tasks Completed",
-      value: stats?.completedTasks || 0,
-      icon: CheckCircle,
-      color: "text-accent",
-      bgColor: "bg-accent/10",
-      change: "+12%",
-      changeLabel: "from last week",
+      title: "Today's Pending",
+      value: stats?.todaysPendingTasks || 0,
+      icon: Clock,
+      color: "text-warning",
+      bgColor: "bg-warning/10",
+      change: "Due soon",
+      changeLabel: `${stats?.dueToday || 0} due today`,
     },
     {
       title: "Pending Tasks",

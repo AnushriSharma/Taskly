@@ -50,7 +50,7 @@ export default function Dashboard() {
           <div>
             <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
             <p className="text-gray-600 mt-1">
-              Welcome back! You have {stats?.pendingTasks || 0} tasks pending.
+              Welcome back! You have {stats?.todaysPendingTasks || 0} tasks due today.
             </p>
           </div>
           <div className="flex items-center space-x-4">
@@ -85,14 +85,14 @@ export default function Dashboard() {
         {/* Syllabus Upload - Prominent Section */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
           <QuickUpload />
-          <CalendarWidget />
+          <WeeklyPlannerWidget />
         </div>
 
         {/* Main Dashboard Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Weekly Planner */}
+          {/* Calendar */}
           <div className="lg:col-span-2">
-            <WeeklyPlannerWidget />
+            <CalendarWidget />
           </div>
 
           {/* Sidebar Widgets */}

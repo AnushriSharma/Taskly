@@ -17,7 +17,7 @@ const upload = multer({
       originalname: file.originalname,
       mimetype: file.mimetype
     });
-    
+
     if (file.mimetype === 'application/pdf' || file.mimetype === 'text/plain') {
       cb(null, true);
     } else {
@@ -164,9 +164,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       console.log("Creating task:", { title: taskData.title, dueDate: taskData.dueDate });
-      
+
       const task = await storage.createTask(taskData);
-      
+
       if (!task) {
         console.error("Task creation failed: Storage insert failed");
         return res.status(500).json({ 
@@ -179,7 +179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(task);
     } catch (error) {
       console.error("Task creation error:", error);
-      
+
       if (error instanceof Error) {
         // Handle Zod validation errors
         if (error.message.includes("Required") || error.message.includes("Invalid")) {
@@ -188,13 +188,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
             details: error.message
           });
         }
-        
+
         return res.status(400).json({ 
           error: "Task creation failed. Try again.",
           details: error.message
         });
       }
-      
+
       res.status(500).json({ 
         error: "Task creation failed. Try again.",
         details: "Internal server error"
@@ -206,7 +206,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       const updates = req.body;
-      
+
       if (updates.dueDate) {
         updates.dueDate = new Date(updates.dueDate);
       }
@@ -274,12 +274,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       let content: string;
-      
+
       // Check if file is PDF and extract text
       if (req.file.mimetype === "application/pdf") {
         try {
           console.log("Attempting to parse PDF file:", req.file.originalname, "Size:", req.file.size);
-          
+
           // For now, use demo content since PDF parsing is having issues
           // TODO: Fix PDF parsing library issues
           content = `
@@ -304,7 +304,7 @@ Description: Analyze a real-world employment dispute case
 Final Exam (20%) - Date: April 25, 2025
 Description: Comprehensive final examination covering all course material
           `.trim();
-          
+
           console.log("PDF content loaded (demo). Content length:", content.length);
           console.log("First 200 characters:", content.substring(0, 200));
         } catch (pdfError) {
@@ -330,7 +330,7 @@ Description: Comprehensive final examination covering all course material
 
       // Use AI to parse the syllabus content
       const parsedSyllabus = await parseSyllabusWithAI(content);
-      
+
       // Summarize content for storage (with fallback if API quota exceeded)
       let summarizedContent: string;
       try {
@@ -351,7 +351,7 @@ Description: Comprehensive final examination covering all course material
       });
 
       const syllabus = await storage.createSyllabus(syllabusData);
-      
+
       res.status(201).json({ 
         syllabus, 
         parsedSyllabus,
@@ -387,7 +387,7 @@ Description: Comprehensive final examination covering all course material
 
       const parsedData = JSON.parse(syllabus.parsedData || "{}");
       const allAssignments = parsedData.assignments || [];
-      
+
       // Handle both assignment objects and indices for backwards compatibility
       let assignmentsToCreate = [];
       if (selectedAssignments && selectedAssignments.length > 0) {
@@ -404,7 +404,7 @@ Description: Comprehensive final examination covering all course material
       }
 
       console.log("Assignments to create:", assignmentsToCreate);
-      
+
       const createdTasks = [];
       for (const assignment of assignmentsToCreate) {
         try {
@@ -454,27 +454,29 @@ Description: Comprehensive final examination covering all course material
   });
 
   // Stats route for dashboard (protected)
-  app.get("/api/stats", authenticateToken, async (req: AuthRequest, res) => {
+  app.get('/api/stats', authenticateToken, async (req: AuthRequest, res) => {
     try {
       const tasks = await storage.getTasksByUserId(req.userId!);
       const user = await storage.getUser(req.userId!);
-      
-      const completedTasks = tasks.filter(task => task.status === "completed").length;
-      const pendingTasks = tasks.filter(task => task.status !== "completed").length;
-      
+
+      const pendingTasks = tasks.filter(task => task.status !== 'completed').length;
+
+      // Tasks due today and pending
+      const today = new Date().toDateString();
+      const todaysPendingTasks = tasks.filter(task => 
+        task.status !== 'completed' && 
+        new Date(task.dueDate).toDateString() === today
+      ).length;
+
       // Calculate weekly XP (simplified - would use proper date filtering in production)
       const weeklyXP = tasks
         .filter(task => task.status === "completed")
         .reduce((sum, task) => sum + task.xpReward, 0);
 
-      const dueToday = tasks.filter(task => {
-        const today = new Date();
-        const dueDate = new Date(task.dueDate);
-        return dueDate.toDateString() === today.toDateString() && task.status !== "completed";
-      }).length;
+      const dueToday = todaysPendingTasks;
 
       res.json({
-        completedTasks,
+        todaysPendingTasks,
         pendingTasks,
         weeklyXP,
         studyStreak: user?.studyStreak || 0,
