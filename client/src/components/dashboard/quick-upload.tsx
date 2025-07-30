@@ -81,16 +81,22 @@ export default function QuickUpload() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <h3 className="text-lg font-semibold text-gray-900">Quick Upload</h3>
+    <Card className="border-2 border-primary/20 shadow-lg">
+      <CardHeader className="pb-3">
+        <h3 className="text-xl font-bold text-gray-900 flex items-center">
+          <CloudUpload className="mr-3 h-6 w-6 text-primary" />
+          📚 Upload Syllabus
+        </h3>
+        <p className="text-sm text-gray-600 font-medium">
+          Automatically extract assignments and deadlines
+        </p>
       </CardHeader>
       <CardContent>
         <div
-          className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+          className={`border-3 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all duration-200 ${
             isDragOver 
-              ? "border-primary bg-primary/5" 
-              : "border-gray-300 hover:border-primary"
+              ? "border-primary bg-primary/10 shadow-inner" 
+              : "border-primary/40 hover:border-primary hover:bg-primary/5 hover:shadow-md"
           } ${uploadMutation.isPending ? "opacity-50 pointer-events-none" : ""}`}
           onDrop={handleDrop}
           onDragOver={(e) => {
@@ -100,13 +106,21 @@ export default function QuickUpload() {
           onDragLeave={() => setIsDragOver(false)}
           onClick={handleClick}
         >
-          <CloudUpload className="mx-auto text-3xl text-gray-400 mb-3" size={32} />
-          <p className="text-sm font-medium text-gray-900">
-            {uploadMutation.isPending ? "Uploading..." : "Upload Syllabus"}
+          <CloudUpload className="mx-auto text-primary mb-4" size={48} />
+          <p className="text-lg font-bold text-gray-900 mb-2">
+            {uploadMutation.isPending ? "🔄 Uploading..." : "📄 Drop your syllabus here"}
           </p>
-          <p className="text-xs text-gray-500 mt-1">
-            PDF, DOC, DOCX, or TXT files
+          <p className="text-sm text-gray-600 font-medium mb-3">
+            or click to browse files
           </p>
+          <div className="bg-gray-50 rounded-lg p-3 max-w-xs mx-auto">
+            <p className="text-xs text-gray-500">
+              Supports: PDF, DOC, DOCX, TXT
+            </p>
+            <p className="text-xs text-gray-500">
+              Max size: 10MB
+            </p>
+          </div>
           
           <input
             ref={fileInputRef}

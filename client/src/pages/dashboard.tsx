@@ -54,12 +54,6 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="flex items-center space-x-4">
-            {/* Quick Add Task Button */}
-            <Button onClick={() => setShowQuickAdd(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Quick Add Task
-            </Button>
-
             {/* Notifications */}
             <div className="relative">
               <Button variant="ghost" size="icon">
@@ -80,6 +74,20 @@ export default function Dashboard() {
         {/* Stats Cards */}
         <StatsCards />
 
+        {/* Quick Actions */}
+        <div className="flex justify-center">
+          <Button onClick={() => setShowQuickAdd(true)} size="lg" className="px-8 py-3">
+            <Plus className="mr-2 h-5 w-5" />
+            Quick Add Task
+          </Button>
+        </div>
+
+        {/* Syllabus Upload - Prominent Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          <QuickUpload />
+          <CalendarWidget />
+        </div>
+
         {/* Main Dashboard Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Weekly Planner */}
@@ -89,8 +97,6 @@ export default function Dashboard() {
 
           {/* Sidebar Widgets */}
           <div className="space-y-6">
-            <QuickUpload />
-            <CalendarWidget />
             <AchievementsWidget />
           </div>
         </div>
