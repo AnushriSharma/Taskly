@@ -11,6 +11,7 @@ import { formatDate, formatTime, getPriorityColor, getTaskStatusColor } from "@/
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import QuickAddTask from "@/components/modals/quick-add-task";
+import EditTask from "@/components/modals/edit-task";
 
 // Helper function to get start of week (Monday)
 const getStartOfWeek = (date: Date): Date => {
@@ -39,6 +40,7 @@ const formatWeekRange = (startDate: Date, endDate: Date): string => {
 export default function WeeklyPlanner() {
   const [currentWeek, setCurrentWeek] = useState(new Date());
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -53,7 +55,7 @@ export default function WeeklyPlanner() {
   // Filter tasks for current week
   const weeklyTasks = useMemo(() => {
     if (!allTasks) return [];
-    
+
     return allTasks.filter(task => {
       const taskDate = new Date(task.dueDate);
       return taskDate >= weekStart && taskDate <= weekEnd;
@@ -68,7 +70,7 @@ export default function WeeklyPlanner() {
   // Group tasks by day
   const tasksByDay = useMemo(() => {
     const groups: Record<string, Task[]> = {};
-    
+
     // Initialize all days of the week
     for (let i = 0; i < 7; i++) {
       const day = new Date(weekStart);
@@ -76,7 +78,7 @@ export default function WeeklyPlanner() {
       const dayKey = day.toISOString().split('T')[0];
       groups[dayKey] = [];
     }
-    
+
     // Group tasks by day
     weeklyTasks.forEach(task => {
       const taskDate = new Date(task.dueDate);
@@ -85,7 +87,7 @@ export default function WeeklyPlanner() {
         groups[dayKey].push(task);
       }
     });
-    
+
     return groups;
   }, [weeklyTasks, weekStart]);
 
@@ -234,7 +236,7 @@ export default function WeeklyPlanner() {
             </div>
           </div>
         </CardHeader>
-        
+
         <CardContent className="space-y-6">
           {/* Week Summary */}
           <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
@@ -295,7 +297,7 @@ export default function WeeklyPlanner() {
                 const dayName = date.toLocaleDateString("en-US", { weekday: "long" });
                 const dayDate = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
                 const isToday = date.toDateString() === new Date().toDateString();
-                
+
                 return (
                   <div key={dayKey} className={`border rounded-lg ${isToday ? 'ring-2 ring-primary/20 bg-primary/5' : ''}`}>
                     <div className={`px-4 py-2 border-b ${isToday ? 'bg-primary/10' : 'bg-gray-50'}`}>
@@ -309,7 +311,7 @@ export default function WeeklyPlanner() {
                         </span>
                       </div>
                     </div>
-                    
+
                     <div className="p-4 space-y-3">
                       {dayTasks.length === 0 ? (
                         <p className="text-sm text-gray-500 text-center py-2">No tasks for this day</p>
@@ -325,7 +327,7 @@ export default function WeeklyPlanner() {
                               disabled={updateTaskMutation.isPending}
                               className="h-5 w-5"
                             />
-                            
+
                             <div className="flex-1">
                               <div className="flex items-center space-x-2 mb-1">
                                 <h5 className={`font-medium ${task.status === "completed" ? "text-gray-500 line-through" : "text-gray-900"}`}>
@@ -344,7 +346,7 @@ export default function WeeklyPlanner() {
                                 <span>+{task.xpReward} XP</span>
                               </div>
                             </div>
-                            
+
                             <div className="flex items-center space-x-2">
                               <Select
                                 value={task.status}
@@ -360,7 +362,13 @@ export default function WeeklyPlanner() {
                                   <SelectItem value="submitted">Submitted</SelectItem>
                                 </SelectContent>
                               </Select>
-                              
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setEditingTask(task)}
+                              >
+                                <Edit3 className="h-4 w-4 text-gray-500" />
+                              </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -385,6 +393,12 @@ export default function WeeklyPlanner() {
       <QuickAddTask 
         open={showQuickAdd} 
         onOpenChange={setShowQuickAdd} 
+      />
+
+      <EditTask
+        task={editingTask}
+        open={!!editingTask}
+        onOpenChange={(open) => !open && setEditingTask(null)}
       />
     </>
   );
