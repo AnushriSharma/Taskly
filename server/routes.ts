@@ -473,11 +473,27 @@ Description: Comprehensive final examination covering all course material
         .filter(task => task.status === "completed")
         .reduce((sum, task) => sum + task.xpReward, 0);
 
+      // Calculate weekly pending tasks
+      const startOfWeek = new Date();
+      startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
+      startOfWeek.setHours(0, 0, 0, 0);
+      
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 6);
+      endOfWeek.setHours(23, 59, 59, 999);
+
+      const weeklyPendingTasks = tasks.filter(task => {
+        const taskDate = new Date(task.dueDate);
+        return task.status !== "completed" && 
+               taskDate >= startOfWeek && 
+               taskDate <= endOfWeek;
+      }).length;
+
       const dueToday = todaysPendingTasks;
 
       res.json({
         todaysPendingTasks,
-        pendingTasks,
+        weeklyPendingTasks,
         weeklyXP,
         studyStreak: user?.studyStreak || 0,
         dueToday,
