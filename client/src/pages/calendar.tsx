@@ -183,10 +183,12 @@ export default function Calendar() {
                       {incompleteTasks.slice(0, 3).map(task => (
                         <div
                           key={task.id}
-                          className={`text-xs p-1 rounded truncate ${getPriorityColor(task.priority)} cursor-pointer hover:opacity-80`}
+                          className={`text-xs p-1 rounded ${getPriorityColor(task.priority)} cursor-pointer hover:opacity-80 leading-tight`}
                           title={`${task.title} - Due: ${formatTime(task.dueDate)}`}
                         >
-                          {task.title}
+                          <div className="line-clamp-2 break-words">
+                            {task.title}
+                          </div>
                         </div>
                       ))}
                       
@@ -194,10 +196,12 @@ export default function Calendar() {
                       {completedTasks.slice(0, 2).map(task => (
                         <div
                           key={task.id}
-                          className="text-xs p-1 rounded truncate bg-green-100 text-green-800 opacity-75 cursor-pointer"
+                          className="text-xs p-1 rounded bg-green-100 text-green-800 opacity-75 cursor-pointer leading-tight"
                           title={`${task.title} - Completed`}
                         >
-                          ✓ {task.title}
+                          <div className="line-clamp-2 break-words">
+                            ✓ {task.title}
+                          </div>
                         </div>
                       ))}
                       

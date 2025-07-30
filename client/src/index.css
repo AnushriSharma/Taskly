@@ -83,4 +83,11 @@
   .task-completed {
     @apply border-gray-200 bg-gray-50 opacity-75;
   }
+
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 }
