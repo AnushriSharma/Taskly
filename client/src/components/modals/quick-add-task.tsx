@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/lib/auth";
 import { Course, InsertTask } from "@shared/schema";
 
 interface QuickAddTaskProps {
@@ -20,11 +21,12 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
     courseId: "none",
     dueDate: "",
     priority: "medium",
-    xpReward: 15,
+    xpReward: 30,
   });
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const { data: courses } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
@@ -56,7 +58,7 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
         courseId: "none",
         dueDate: "",
         priority: "medium",
-        xpReward: 15,
+        xpReward: 30,
       });
     },
     onError: (error: Error) => {
@@ -135,8 +137,17 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
       courseId: formData.courseId
     });
 
+    if (!user) {
+      toast({
+        title: "Authentication required",
+        description: "Please log in to create tasks.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const taskData: InsertTask = {
-      userId: "user-1", // This would come from auth in a real app
+      userId: user.id,
       title: formData.title.trim(),
       courseId: formData.courseId && formData.courseId !== "none" ? formData.courseId : null,
       dueDate: selectedDate,
@@ -149,7 +160,7 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
   };
 
   const handlePriorityChange = (priority: string) => {
-    let xpReward = 15;
+    let xpReward = 30;
     switch (priority) {
       case "high":
         xpReward = 50;
@@ -169,6 +180,9 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
       <DialogContent className="w-full max-w-md">
         <DialogHeader>
           <DialogTitle>Quick Add Task</DialogTitle>
+          <DialogDescription>
+            Add a new task with title, course, due date, and XP reward.
+          </DialogDescription>
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -224,11 +238,24 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="low">Low Priority (+{15} XP)</SelectItem>
-                <SelectItem value="medium">Medium Priority (+{30} XP)</SelectItem>
-                <SelectItem value="high">High Priority (+{50} XP)</SelectItem>
+                <SelectItem value="low">Low Priority</SelectItem>
+                <SelectItem value="medium">Medium Priority</SelectItem>
+                <SelectItem value="high">High Priority</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="xpReward">XP Reward</Label>
+            <Input
+              id="xpReward"
+              type="number"
+              min="1"
+              max="200"
+              value={formData.xpReward}
+              onChange={(e) => setFormData({ ...formData, xpReward: parseInt(e.target.value) || 15 })}
+              placeholder="Enter XP reward..."
+            />
           </div>
 
           <div className="flex space-x-3 pt-4">
