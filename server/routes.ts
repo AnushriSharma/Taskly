@@ -388,10 +388,20 @@ Description: Comprehensive final examination covering all course material
       const parsedData = JSON.parse(syllabus.parsedData || "{}");
       const allAssignments = parsedData.assignments || [];
       
-      // If selectedAssignments is provided, use indices to get actual assignments
-      const assignmentsToCreate = selectedAssignments 
-        ? selectedAssignments.map((index: number) => allAssignments[index]).filter(Boolean)
-        : allAssignments;
+      // Handle both assignment objects and indices for backwards compatibility
+      let assignmentsToCreate = [];
+      if (selectedAssignments && selectedAssignments.length > 0) {
+        // Check if we received assignment objects or indices
+        if (typeof selectedAssignments[0] === 'object' && selectedAssignments[0].title) {
+          // We received assignment objects directly
+          assignmentsToCreate = selectedAssignments;
+        } else {
+          // We received indices
+          assignmentsToCreate = selectedAssignments.map((index: number) => allAssignments[index]).filter(Boolean);
+        }
+      } else {
+        assignmentsToCreate = allAssignments;
+      }
 
       console.log("Assignments to create:", assignmentsToCreate);
       
