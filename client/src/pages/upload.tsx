@@ -53,13 +53,22 @@ export default function Upload() {
       formData.append("file", file);
       if (courseId) formData.append("courseId", courseId);
       
+      const token = localStorage.getItem("taskly_token");
+      const headers: HeadersInit = {};
+      
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      
       const response = await fetch("/api/syllabus/upload", {
         method: "POST",
+        headers,
         body: formData,
       });
       
       if (!response.ok) {
-        throw new Error("Upload failed");
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Upload failed");
       }
       
       return response.json();
@@ -95,9 +104,16 @@ export default function Upload() {
       courseId: string; 
       assignments: ParsedAssignment[] 
     }) => {
+      const token = localStorage.getItem("taskly_token");
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      
       const response = await fetch(`/api/syllabus/${syllabusId}/create-tasks`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ 
           courseId, 
           selectedAssignments: assignments 
