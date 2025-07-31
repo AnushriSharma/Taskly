@@ -90,169 +90,174 @@ export default function Tasks() {
 
   return (
     <>
-      <div className="p-8">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Tasks</h2>
-            <p className="text-gray-600 mt-1">Manage all your assignments and tasks</p>
+      <div className="flex flex-col h-full overflow-hidden">
+        {/* Header */}
+        <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 pb-4">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Tasks</h2>
+              <p className="text-gray-600 mt-1">Manage all your assignments and tasks</p>
+            </div>
+            <Button onClick={() => setShowQuickAdd(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Task
+            </Button>
           </div>
-          <Button onClick={() => setShowQuickAdd(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add Task
-          </Button>
+
+          {/* Filters */}
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center space-x-4 flex-wrap gap-2">
+                <Filter className="h-4 w-4 text-gray-500" />
+                <div className="flex items-center space-x-2">
+                  <label className="text-sm font-medium text-gray-700">Status:</label>
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All</SelectItem>
+                      <SelectItem value="not_started">Not Started</SelectItem>
+                      <SelectItem value="in_progress">In Progress</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="submitted">Submitted</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <label className="text-sm font-medium text-gray-700">Priority:</label>
+                  <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+                    <SelectTrigger className="w-32">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All</SelectItem>
+                      <SelectItem value="low">Low</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <label className="text-sm font-medium text-gray-700">Course:</label>
+                  <Select value={courseFilter} onValueChange={setCourseFilter}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Courses</SelectItem>
+                      {courses?.map((course: any) => (
+                        <SelectItem key={course.id} value={course.id}>
+                          {course.name} ({course.code})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
-        {/* Filters */}
-        <Card className="mb-6">
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-4">
-              <Filter className="h-4 w-4 text-gray-500" />
-              <div className="flex items-center space-x-2">
-                <label className="text-sm font-medium text-gray-700">Status:</label>
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-40">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All</SelectItem>
-                    <SelectItem value="not_started">Not Started</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="completed">Completed</SelectItem>
-                    <SelectItem value="submitted">Submitted</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center space-x-2">
-                <label className="text-sm font-medium text-gray-700">Priority:</label>
-                <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-                  <SelectTrigger className="w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All</SelectItem>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center space-x-2">
-                <label className="text-sm font-medium text-gray-700">Course:</label>
-                <Select value={courseFilter} onValueChange={setCourseFilter}>
-                  <SelectTrigger className="w-48">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Courses</SelectItem>
-                    {courses?.map((course: any) => (
-                      <SelectItem key={course.id} value={course.id}>
-                        {course.name} ({course.code})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Tasks List */}
-        <div className="space-y-4">
-          {sortedTasks.length === 0 ? (
-            <Card>
-              <CardContent className="p-8 text-center">
-                <p className="text-gray-500">
-                  {tasks?.length === 0 
-                    ? "No tasks found. Add your first task to get started!" 
-                    : "No tasks match your current filters."}
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            sortedTasks.map(task => (
-              <Card key={task.id}>
-                <CardContent className="p-6">
-                  <div className="flex items-center space-x-4">
-                    <Checkbox
-                      checked={task.status === "completed"}
-                      onCheckedChange={(checked) => handleTaskComplete(task.id, !!checked)}
-                      disabled={updateTaskMutation.isPending}
-                      className="h-5 w-5"
-                    />
-                    
-                    <div className="flex-1">
-                      <div className="flex items-center space-x-2 mb-2">
-                        <h3 className={`font-semibold ${task.status === "completed" ? "text-gray-500 line-through" : "text-gray-900"}`}>
-                          {task.title}
-                        </h3>
-                        <Badge className={getPriorityColor(task.priority)}>
-                          {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)} Priority
-                        </Badge>
-                        <Badge className={getTaskStatusColor(task.status)}>
-                          {task.status.replace("_", " ").charAt(0).toUpperCase() + task.status.slice(1).replace("_", " ")}
-                        </Badge>
-                      </div>
-                      
-                      {task.description && (
-                        <p className="text-gray-600 text-sm mb-2">{task.description}</p>
-                      )}
-                      
-                      <div className="flex items-center space-x-4 text-sm text-gray-500">
-                        <span>Due: {formatDateTime(task.dueDate)}</span>
-                        <span>•</span>
-                        <span>+{task.xpReward} XP</span>
-                        {task.completedAt && (
-                          <>
-                            <span>•</span>
-                            <span>Completed: {formatDateTime(task.completedAt)}</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center space-x-2">
-                      <Select
-                        value={task.status}
-                        onValueChange={(status) => 
-                          updateTaskMutation.mutate({ 
-                            id: task.id, 
-                            updates: { status: status as Task["status"] } 
-                          })
-                        }
-                      >
-                        <SelectTrigger className="w-32">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="not_started">Not Started</SelectItem>
-                          <SelectItem value="in_progress">In Progress</SelectItem>
-                          <SelectItem value="completed">Completed</SelectItem>
-                          <SelectItem value="submitted">Submitted</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setEditingTask(task)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => deleteTaskMutation.mutate(task.id)}
-                        disabled={deleteTaskMutation.isPending}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
+        {/* Scrollable Tasks List */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pb-8">
+          <div className="space-y-4">
+            {sortedTasks.length === 0 ? (
+              <Card>
+                <CardContent className="p-8 text-center">
+                  <p className="text-gray-500">
+                    {tasks?.length === 0 
+                      ? "No tasks found. Add your first task to get started!" 
+                      : "No tasks match your current filters."}
+                  </p>
                 </CardContent>
               </Card>
-            ))
-          )}
+            ) : (
+              sortedTasks.map(task => (
+                <Card key={task.id}>
+                  <CardContent className="p-6">
+                    <div className="flex items-center space-x-4">
+                      <Checkbox
+                        checked={task.status === "completed"}
+                        onCheckedChange={(checked) => handleTaskComplete(task.id, !!checked)}
+                        disabled={updateTaskMutation.isPending}
+                        className="h-5 w-5"
+                      />
+                      
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <h3 className={`font-semibold ${task.status === "completed" ? "text-gray-500 line-through" : "text-gray-900"}`}>
+                            {task.title}
+                          </h3>
+                          <Badge className={getPriorityColor(task.priority)}>
+                            {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)} Priority
+                          </Badge>
+                          <Badge className={getTaskStatusColor(task.status)}>
+                            {task.status.replace("_", " ").charAt(0).toUpperCase() + task.status.slice(1).replace("_", " ")}
+                          </Badge>
+                        </div>
+                        
+                        {task.description && (
+                          <p className="text-gray-600 text-sm mb-2">{task.description}</p>
+                        )}
+                        
+                        <div className="flex items-center space-x-4 text-sm text-gray-500">
+                          <span>Due: {formatDateTime(task.dueDate)}</span>
+                          <span>•</span>
+                          <span>+{task.xpReward} XP</span>
+                          {task.completedAt && (
+                            <>
+                              <span>•</span>
+                              <span>Completed: {formatDateTime(task.completedAt)}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center space-x-2">
+                        <Select
+                          value={task.status}
+                          onValueChange={(status) => 
+                            updateTaskMutation.mutate({ 
+                              id: task.id, 
+                              updates: { status: status as Task["status"] } 
+                            })
+                          }
+                        >
+                          <SelectTrigger className="w-32">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="not_started">Not Started</SelectItem>
+                            <SelectItem value="in_progress">In Progress</SelectItem>
+                            <SelectItem value="completed">Completed</SelectItem>
+                            <SelectItem value="submitted">Submitted</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setEditingTask(task)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => deleteTaskMutation.mutate(task.id)}
+                          disabled={deleteTaskMutation.isPending}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </div>
         </div>
       </div>
 

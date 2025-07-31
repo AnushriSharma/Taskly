@@ -1,4 +1,3 @@
-
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -55,7 +54,7 @@ export default function WeeklyPlannerWidget() {
   const todayItems = useMemo(() => {
     const today = new Date();
     const todayKey = today.toISOString().split('T')[0];
-    
+
     // Get actual tasks due today
     const dueTasks = allTasks?.filter(task => {
       const taskDate = new Date(task.dueDate);
@@ -64,7 +63,7 @@ export default function WeeklyPlannerWidget() {
 
     // Get scheduled work sessions for today
     const scheduledItems = taskSchedule[todayKey] || [];
-    
+
     return { dueTasks, scheduledItems };
   }, [allTasks, taskSchedule]);
 
@@ -175,8 +174,8 @@ export default function WeeklyPlannerWidget() {
           </Link>
         </div>
       </CardHeader>
-      
-      <CardContent className="space-y-4 max-h-[600px] overflow-y-auto">
+
+      <CardContent className="space-y-4">
         {/* Today's Summary */}
         <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
           <div className="flex items-center space-x-3">
@@ -213,7 +212,7 @@ export default function WeeklyPlannerWidget() {
                   disabled={updateTaskMutation.isPending}
                   className="h-4 w-4"
                 />
-                
+
                 <div className="flex-1">
                   <div className="flex items-center space-x-2 mb-1">
                     <h5 className="font-medium text-gray-900 text-sm">
@@ -229,7 +228,7 @@ export default function WeeklyPlannerWidget() {
                     <span>+{task.xpReward} XP</span>
                   </div>
                 </div>
-                
+
                 <div className="flex items-center space-x-1">
                   <Button
                     variant="ghost"
@@ -272,7 +271,7 @@ export default function WeeklyPlannerWidget() {
                     {item.sessionType.toUpperCase()}
                   </Badge>
                 </div>
-                
+
                 <div className="flex-1">
                   <h5 className="font-medium text-gray-900 text-sm">
                     {item.description}
@@ -294,7 +293,7 @@ export default function WeeklyPlannerWidget() {
           </div>
         )}
       </CardContent>
-      
+
       <EditTask
         task={editingTask}
         open={!!editingTask}

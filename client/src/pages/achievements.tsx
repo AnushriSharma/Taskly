@@ -104,16 +104,17 @@ export default function Achievements() {
   }
 
   return (
-    <div className="p-8">
-      <div className="mb-6">
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 pb-4">
         <h2 className="text-2xl font-bold text-gray-900">Achievements</h2>
         <p className="text-gray-600 mt-1">
           Unlock achievements by completing tasks and reaching milestones
         </p>
       </div>
 
-      {/* Achievement Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pb-8">
+        {/* Achievement Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <Card>
           <CardContent className="p-6 text-center">
             <div className="text-3xl font-bold text-primary mb-2">
@@ -227,6 +228,7 @@ export default function Achievements() {
           </CardContent>
         </Card>
       )}
+      </div>
     </div>
   );
 }

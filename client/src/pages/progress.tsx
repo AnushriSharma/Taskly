@@ -39,13 +39,14 @@ export default function Progress() {
     Math.round((weeklyTasks.filter(t => t.status === "completed").length / weeklyTasks.length) * 100) : 0;
 
   return (
-    <div className="p-8">
-      <div className="mb-6">
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 pb-4">
         <h2 className="text-2xl font-bold text-gray-900">Progress</h2>
         <p className="text-gray-600 mt-1">Track your academic progress and achievements</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* XP and Level Progress */}
         <Card>
           <CardHeader>
@@ -193,6 +194,7 @@ export default function Progress() {
             )}
           </CardContent>
         </Card>
+        </div>
       </div>
     </div>
   );

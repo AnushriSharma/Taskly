@@ -15,8 +15,22 @@ const MONTHS = [
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function Calendar() {
+  return (
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 pb-4">
+        <h2 className="text-2xl font-bold text-gray-900">Calendar</h2>
+        <p className="text-gray-600 mt-1">View all your assignments and deadlines</p>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pb-8">
+        <CalendarWidget />
+      </div>
+    </div>
+  );
+}
+
+function CalendarWidget() {
   const [currentDate, setCurrentDate] = useState(new Date());
-  
+
   const { data: tasks, isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
   });
@@ -25,23 +39,23 @@ export default function Calendar() {
   const calendarData = useMemo(() => {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
-    
+
     // First day of the month
     const firstDay = new Date(year, month, 1);
     // Last day of the month
     const lastDay = new Date(year, month + 1, 0);
-    
+
     // Start from the beginning of the week containing the first day
     const startDate = new Date(firstDay);
     startDate.setDate(startDate.getDate() - startDate.getDay());
-    
+
     // End at the end of the week containing the last day
     const endDate = new Date(lastDay);
     endDate.setDate(endDate.getDate() + (6 - endDate.getDay()));
-    
+
     const weeks = [];
     let currentWeekStart = new Date(startDate);
-    
+
     while (currentWeekStart <= endDate) {
       const week = [];
       for (let i = 0; i < 7; i++) {
@@ -52,18 +66,18 @@ export default function Calendar() {
       weeks.push(week);
       currentWeekStart.setDate(currentWeekStart.getDate() + 7);
     }
-    
+
     return { weeks, month, year };
   }, [currentDate]);
 
   // Group tasks by date
   const tasksByDate = useMemo(() => {
     if (!tasks) return {};
-    
+
     return tasks.reduce((groups: Record<string, Task[]>, task) => {
       const taskDate = new Date(task.dueDate);
       const dateKey = `${taskDate.getFullYear()}-${taskDate.getMonth()}-${taskDate.getDate()}`;
-      
+
       if (!groups[dateKey]) groups[dateKey] = [];
       groups[dateKey].push(task);
       return groups;
@@ -115,20 +129,20 @@ export default function Calendar() {
           <h2 className="text-2xl font-bold text-gray-900">Calendar</h2>
           <p className="text-gray-600 mt-1">View all your assignments and deadlines</p>
         </div>
-        
+
         {/* Month Navigation */}
         <div className="flex items-center space-x-4">
           <Button variant="outline" size="sm" onClick={() => navigateMonth('prev')}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          
+
           <div className="flex items-center space-x-2">
             <CalendarIcon className="h-5 w-5 text-primary" />
             <h3 className="text-lg font-semibold text-gray-900">
               {MONTHS[calendarData.month]} {calendarData.year}
             </h3>
           </div>
-          
+
           <Button variant="outline" size="sm" onClick={() => navigateMonth('next')}>
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -146,7 +160,7 @@ export default function Calendar() {
               </div>
             ))}
           </div>
-          
+
           {/* Calendar Weeks */}
           {calendarData.weeks.map((week, weekIndex) => (
             <div key={weekIndex} className="grid grid-cols-7 border-b last:border-b-0">
@@ -154,7 +168,7 @@ export default function Calendar() {
                 const dayTasks = getTasksForDate(date);
                 const incompleteTasks = dayTasks.filter(t => t.status !== "completed");
                 const completedTasks = dayTasks.filter(t => t.status === "completed");
-                
+
                 return (
                   <div
                     key={dayIndex}
@@ -176,7 +190,7 @@ export default function Calendar() {
                     }`}>
                       {date.getDate()}
                     </div>
-                    
+
                     {/* Tasks */}
                     <div className="space-y-1">
                       {/* Show up to 2 incomplete tasks with full info */}
@@ -194,7 +208,7 @@ export default function Calendar() {
                           </div>
                         </div>
                       ))}
-                      
+
                       {/* Show completed tasks with different styling */}
                       {completedTasks.slice(0, 1).map(task => (
                         <div
@@ -210,7 +224,7 @@ export default function Calendar() {
                           </div>
                         </div>
                       ))}
-                      
+
                       {/* Show "and X more" if there are more tasks */}
                       {dayTasks.length > 3 && (
                         <div className="text-xs text-gray-500 p-1 font-medium">
@@ -230,9 +244,9 @@ export default function Calendar() {
       {(() => {
         const today = new Date();
         const todayTasks = getTasksForDate(today);
-        
+
         if (todayTasks.length === 0) return null;
-        
+
         return (
           <Card className="mt-6">
             <CardHeader>

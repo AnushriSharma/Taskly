@@ -1,4 +1,3 @@
-
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -90,7 +89,7 @@ export default function CalendarWidget() {
   // Group tasks and scheduled items by day
   const weeklyPlan = useMemo(() => {
     const plan: { [key: string]: { dueTasks: Task[], scheduledItems: TaskScheduleItem[] } } = {};
-    
+
     // Initialize all days of the week
     for (let i = 0; i < 7; i++) {
       const day = new Date(weekStart);
@@ -98,7 +97,7 @@ export default function CalendarWidget() {
       const dayKey = day.toISOString().split('T')[0];
       plan[dayKey] = { dueTasks: [], scheduledItems: [] };
     }
-    
+
     // Add due tasks
     if (tasks) {
       tasks.forEach(task => {
@@ -111,7 +110,7 @@ export default function CalendarWidget() {
         }
       });
     }
-    
+
     // Add scheduled items
     Object.entries(taskSchedule).forEach(([dateKey, items]) => {
       const date = new Date(dateKey + 'T00:00:00');
@@ -119,7 +118,7 @@ export default function CalendarWidget() {
         plan[dateKey].scheduledItems = items;
       }
     });
-    
+
     return plan;
   }, [tasks, taskSchedule, weekStart, weekEnd]);
 
@@ -198,15 +197,15 @@ export default function CalendarWidget() {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4 max-h-[600px] overflow-y-auto">
+        <div className="space-y-4">
           {Object.entries(weeklyPlan).map(([dayKey, dayPlan]) => {
             const date = new Date(dayKey + 'T00:00:00');
             const dayName = date.toLocaleDateString("en-US", { weekday: "long" });
             const dayDate = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
             const isToday = date.toDateString() === new Date().toDateString();
-            
+
             const hasItems = dayPlan.dueTasks.length > 0 || dayPlan.scheduledItems.length > 0;
-            
+
             return (
               <div key={dayKey} className={cn(
                 "border rounded-lg p-4",
@@ -221,7 +220,7 @@ export default function CalendarWidget() {
                   </h4>
                   <span className="text-sm text-gray-500">{dayDate}</span>
                 </div>
-                
+
                 {!hasItems ? (
                   <p className="text-sm text-gray-500 italic">No tasks or work sessions</p>
                 ) : (
@@ -244,7 +243,7 @@ export default function CalendarWidget() {
                               disabled={updateTaskMutation.isPending}
                               className="h-4 w-4"
                             />
-                            
+
                             <div className="flex-1">
                               <p className={cn(
                                 "text-sm font-medium",
@@ -264,7 +263,7 @@ export default function CalendarWidget() {
                                 </span>
                               </div>
                             </div>
-                            
+
                             <div className="flex items-center space-x-1">
                               <Button
                                 variant="ghost"
@@ -304,7 +303,7 @@ export default function CalendarWidget() {
                             <div className="flex items-center space-x-1">
                               {getSessionIcon(item.sessionType)}
                             </div>
-                            
+
                             <div className="flex-1">
                               <p className="text-sm font-medium text-gray-900">
                                 {item.description}
@@ -329,7 +328,7 @@ export default function CalendarWidget() {
           })}
         </div>
       </CardContent>
-      
+
       <EditTask
         task={editingTask}
         open={!!editingTask}
