@@ -41,20 +41,21 @@ export default function WeeklyPlannerWidget() {
   const weekStart = useMemo(() => getStartOfWeek(currentWeek), []);
   const weekEnd = useMemo(() => getEndOfWeek(currentWeek), []);
 
-  // Filter tasks for current week
-  const weeklyTasks = useMemo(() => {
+  // Filter tasks for today only
+  const todayTasks = useMemo(() => {
     if (!allTasks) return [];
     
+    const today = new Date();
     return allTasks.filter(task => {
       const taskDate = new Date(task.dueDate);
-      return taskDate >= weekStart && taskDate <= weekEnd;
+      return taskDate.toDateString() === today.toDateString();
     }).sort((a, b) => {
       // Sort by status (incomplete first), then by due date
       if (a.status === "completed" && b.status !== "completed") return 1;
       if (a.status !== "completed" && b.status === "completed") return -1;
       return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
     });
-  }, [allTasks, weekStart, weekEnd]);
+  }, [allTasks]);
 
   const updateTaskMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Task> }) => {
@@ -99,12 +100,12 @@ export default function WeeklyPlannerWidget() {
     );
   }
 
-  const weekProgress = weeklyTasks.length > 0 
-    ? Math.round((weeklyTasks.filter(t => t.status === "completed").length / weeklyTasks.length) * 100)
+  const todayProgress = todayTasks.length > 0 
+    ? Math.round((todayTasks.filter(t => t.status === "completed").length / todayTasks.length) * 100)
     : 0;
 
   // Show only upcoming tasks (limit to 4 for widget)
-  const upcomingTasks = weeklyTasks.filter(task => task.status !== "completed").slice(0, 4);
+  const upcomingTasks = todayTasks.filter(task => task.status !== "completed").slice(0, 4);
 
   return (
     <Card>
@@ -112,7 +113,7 @@ export default function WeeklyPlannerWidget() {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <CalendarDays className="h-5 w-5 text-primary" />
-            <h3 className="text-lg font-semibold text-gray-900">This Week</h3>
+            <h3 className="text-lg font-semibold text-gray-900">Today's Tasks</h3>
           </div>
           <Link href="/weekly-planner">
             <Button variant="ghost" size="sm">
@@ -128,19 +129,19 @@ export default function WeeklyPlannerWidget() {
         <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
           <div className="flex items-center space-x-3">
             <div className="text-center">
-              <div className="text-lg font-bold text-primary">{weeklyTasks.length}</div>
+              <div className="text-lg font-bold text-primary">{todayTasks.length}</div>
               <p className="text-xs text-gray-600">Total</p>
             </div>
             <div className="text-center">
               <div className="text-lg font-bold text-green-600">
-                {weeklyTasks.filter(t => t.status === "completed").length}
+                {todayTasks.filter(t => t.status === "completed").length}
               </div>
               <p className="text-xs text-gray-600">Done</p>
             </div>
           </div>
           <div className="text-right">
             <div className="text-sm font-medium text-gray-700">Progress</div>
-            <div className="text-lg font-bold text-primary">{weekProgress}%</div>
+            <div className="text-lg font-bold text-primary">{todayProgress}%</div>
           </div>
         </div>
 
@@ -148,10 +149,10 @@ export default function WeeklyPlannerWidget() {
         <div className="space-y-3">
           {upcomingTasks.length === 0 ? (
             <div className="text-center py-4 text-gray-500">
-              {weeklyTasks.length === 0 ? (
-                <p className="text-sm">No tasks scheduled for this week</p>
+              {todayTasks.length === 0 ? (
+                <p className="text-sm">No tasks scheduled for today</p>
               ) : (
-                <p className="text-sm">All tasks completed this week! 🎉</p>
+                <p className="text-sm">All today's tasks completed! 🎉</p>
               )}
             </div>
           ) : (
@@ -197,11 +198,11 @@ export default function WeeklyPlannerWidget() {
             })
           )}
           
-          {weeklyTasks.filter(task => task.status !== "completed").length > 4 && (
+          {todayTasks.filter(task => task.status !== "completed").length > 4 && (
             <div className="text-center pt-2">
-              <Link href="/weekly-planner">
+              <Link href="/tasks">
                 <Button variant="outline" size="sm">
-                  View {weeklyTasks.filter(task => task.status !== "completed").length - 4} more tasks
+                  View {todayTasks.filter(task => task.status !== "completed").length - 4} more tasks
                 </Button>
               </Link>
             </div>
