@@ -1,40 +1,35 @@
+
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Edit3, Trash2, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Edit, Trash2, Calendar, ChevronLeft, ChevronRight, Clock, Target, CalendarDays } from "lucide-react";
 import { Task } from "@shared/schema";
-import { formatDate, formatTime, getPriorityColor, getTaskStatusColor } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
 import QuickAddTask from "@/components/modals/quick-add-task";
 import EditTask from "@/components/modals/edit-task";
 
-// Helper function to get start of week (Monday)
+// Helper functions for week calculations
 const getStartOfWeek = (date: Date): Date => {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Adjust when day is Sunday
-  return new Date(d.setDate(diff));
+  const startOfWeek = new Date(date);
+  const day = startOfWeek.getDay();
+  const diff = startOfWeek.getDate() - day;
+  startOfWeek.setDate(diff);
+  startOfWeek.setHours(0, 0, 0, 0);
+  return startOfWeek;
 };
 
-// Helper function to get end of week (Sunday)
 const getEndOfWeek = (date: Date): Date => {
   const startOfWeek = getStartOfWeek(date);
   const endOfWeek = new Date(startOfWeek);
   endOfWeek.setDate(startOfWeek.getDate() + 6);
   endOfWeek.setHours(23, 59, 59, 999);
   return endOfWeek;
-};
-
-// Helper function to format week range
-const formatWeekRange = (startDate: Date, endDate: Date): string => {
-  const start = startDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const end = endDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  return `${start} - ${end}`;
 };
 
 export default function WeeklyPlanner() {
@@ -44,52 +39,9 @@ export default function WeeklyPlanner() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Calculate week boundaries
-  const weekStart = useMemo(() => getStartOfWeek(currentWeek), [currentWeek]);
-  const weekEnd = useMemo(() => getEndOfWeek(currentWeek), [currentWeek]);
-
-  const { data: allTasks, isLoading } = useQuery<Task[]>({
+  const { data: tasks, isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
   });
-
-  // Filter tasks for current week
-  const weeklyTasks = useMemo(() => {
-    if (!allTasks) return [];
-
-    return allTasks.filter(task => {
-      const taskDate = new Date(task.dueDate);
-      return taskDate >= weekStart && taskDate <= weekEnd;
-    }).sort((a, b) => {
-      // Sort by status (incomplete first), then by due date
-      if (a.status === "completed" && b.status !== "completed") return 1;
-      if (a.status !== "completed" && b.status === "completed") return -1;
-      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
-    });
-  }, [allTasks, weekStart, weekEnd]);
-
-  // Group tasks by day
-  const tasksByDay = useMemo(() => {
-    const groups: Record<string, Task[]> = {};
-
-    // Initialize all days of the week
-    for (let i = 0; i < 7; i++) {
-      const day = new Date(weekStart);
-      day.setDate(weekStart.getDate() + i);
-      const dayKey = day.toISOString().split('T')[0];
-      groups[dayKey] = [];
-    }
-
-    // Group tasks by day
-    weeklyTasks.forEach(task => {
-      const taskDate = new Date(task.dueDate);
-      const dayKey = taskDate.toISOString().split('T')[0];
-      if (groups[dayKey]) {
-        groups[dayKey].push(task);
-      }
-    });
-
-    return groups;
-  }, [weeklyTasks, weekStart]);
 
   const updateTaskMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Task> }) => {
@@ -99,28 +51,24 @@ export default function WeeklyPlanner() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to update task. Please try again.",
-        variant: "destructive",
-      });
     },
   });
 
   const deleteTaskMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/tasks/${id}`);
+    mutationFn: async (taskId: string) => {
+      const response = await apiRequest("DELETE", `/api/tasks/${taskId}`);
+      if (!response.ok) {
+        throw new Error("Failed to delete task");
+      }
+      return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       toast({
         title: "Task deleted",
-        description: "Task has been successfully deleted.",
+        description: "The task has been removed successfully.",
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
     },
     onError: () => {
       toast({
@@ -131,6 +79,52 @@ export default function WeeklyPlanner() {
     },
   });
 
+  // Calculate week boundaries
+  const weekStart = useMemo(() => getStartOfWeek(currentWeek), [currentWeek]);
+  const weekEnd = useMemo(() => getEndOfWeek(currentWeek), [currentWeek]);
+
+  // Generate smart schedule for all tasks
+  const taskSchedule = useMemo(() => {
+    if (!tasks) return {};
+    return generateWeeklySchedule(tasks);
+  }, [tasks]);
+
+  // Group tasks and scheduled items by day
+  const weeklyPlan = useMemo(() => {
+    const plan: { [key: string]: { dueTasks: Task[], scheduledItems: TaskScheduleItem[] } } = {};
+
+    // Initialize all days of the week
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(weekStart);
+      day.setDate(weekStart.getDate() + i);
+      const dayKey = day.toISOString().split('T')[0];
+      plan[dayKey] = { dueTasks: [], scheduledItems: [] };
+    }
+
+    // Add due tasks
+    if (tasks) {
+      tasks.forEach(task => {
+        const taskDate = new Date(task.dueDate);
+        if (taskDate >= weekStart && taskDate <= weekEnd) {
+          const dayKey = taskDate.toISOString().split('T')[0];
+          if (plan[dayKey]) {
+            plan[dayKey].dueTasks.push(task);
+          }
+        }
+      });
+    }
+
+    // Add scheduled items
+    Object.entries(taskSchedule).forEach(([dateKey, items]) => {
+      const date = new Date(dateKey + 'T00:00:00');
+      if (date >= weekStart && date <= weekEnd && plan[dateKey]) {
+        plan[dateKey].scheduledItems = items;
+      }
+    });
+
+    return plan;
+  }, [tasks, taskSchedule, weekStart, weekEnd]);
+
   const handleTaskComplete = (taskId: string, completed: boolean) => {
     updateTaskMutation.mutate({
       id: taskId,
@@ -138,20 +132,9 @@ export default function WeeklyPlanner() {
     });
   };
 
-  const handleStatusChange = (taskId: string, status: Task["status"]) => {
-    updateTaskMutation.mutate({
-      id: taskId,
-      updates: { status }
-    });
-  };
-
   const navigateWeek = (direction: 'prev' | 'next') => {
     const newWeek = new Date(currentWeek);
-    if (direction === 'prev') {
-      newWeek.setDate(currentWeek.getDate() - 7);
-    } else {
-      newWeek.setDate(currentWeek.getDate() + 7);
-    }
+    newWeek.setDate(currentWeek.getDate() + (direction === 'next' ? 7 : -7));
     setCurrentWeek(newWeek);
   };
 
@@ -165,16 +148,57 @@ export default function WeeklyPlanner() {
     return weekStart.getTime() === currentWeekStart.getTime();
   };
 
+  const formatWeekRange = (start: Date, end: Date) => {
+    const startStr = start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const endStr = end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    return `${startStr} - ${endStr}`;
+  };
+
+  const getSessionIcon = (sessionType: string) => {
+    switch (sessionType) {
+      case 'start': return <Target className="h-3 w-3" />;
+      case 'work': return <Clock className="h-3 w-3" />;
+      case 'review': return <Target className="h-3 w-3" />;
+      case 'due': return <CalendarDays className="h-3 w-3" />;
+      default: return <Clock className="h-3 w-3" />;
+    }
+  };
+
+  const getSessionColor = (sessionType: string, originalTask: Task, currentDate: Date) => {
+    const dueDate = new Date(originalTask.dueDate);
+    const isDueDate = currentDate.toDateString() === dueDate.toDateString();
+    
+    if (isDueDate) {
+      // On due date, use specific colors
+      switch (sessionType) {
+        case 'start': return 'bg-green-100 text-green-800 border-green-200';
+        case 'work': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        case 'review': return 'bg-red-100 text-red-800 border-red-200';
+        case 'due': return 'bg-red-100 text-red-800 border-red-200';
+        default: return 'bg-gray-100 text-gray-800 border-gray-200';
+      }
+    } else {
+      // Leading up to due date, keep start assignments green and work activities yellow
+      switch (sessionType) {
+        case 'start': return 'bg-green-100 text-green-800 border-green-200';
+        case 'work': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        case 'review': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        case 'due': return 'bg-red-100 text-red-800 border-red-200';
+        default: return 'bg-gray-100 text-gray-800 border-gray-200';
+      }
+    }
+  };
+
   if (isLoading) {
     return (
-      <Card className="h-96">
+      <Card>
         <CardHeader>
           <div className="animate-pulse h-6 bg-gray-200 rounded w-48"></div>
         </CardHeader>
         <CardContent>
-          <div className="animate-pulse space-y-4">
+          <div className="space-y-3">
             {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-16 bg-gray-100 rounded-lg"></div>
+              <div key={i} className="animate-pulse h-16 bg-gray-100 rounded"></div>
             ))}
           </div>
         </CardContent>
@@ -182,9 +206,15 @@ export default function WeeklyPlanner() {
     );
   }
 
-  const weekProgress = weeklyTasks.length > 0 
-    ? Math.round((weeklyTasks.filter(t => t.status === "completed").length / weeklyTasks.length) * 100)
-    : 0;
+  // Calculate week statistics
+  const allWeekTasks = tasks?.filter(task => {
+    const taskDate = new Date(task.dueDate);
+    return taskDate >= weekStart && taskDate <= weekEnd;
+  }) || [];
+
+  const completedTasks = allWeekTasks.filter(t => t.status === "completed").length;
+  const totalScheduledItems = Object.values(weeklyPlan).reduce((sum, day) => sum + day.scheduledItems.length, 0);
+  const weekProgress = allWeekTasks.length > 0 ? Math.round((completedTasks / allWeekTasks.length) * 100) : 0;
 
   return (
     <>
@@ -194,7 +224,7 @@ export default function WeeklyPlanner() {
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
                 <Calendar className="h-5 w-5 text-primary" />
-                <h3 className="text-lg font-semibold text-gray-900">Weekly Planner</h3>
+                <h3 className="text-lg font-semibold text-gray-900">Smart Weekly Planner</h3>
               </div>
               <div className="flex items-center space-x-2">
                 <Button
@@ -242,20 +272,16 @@ export default function WeeklyPlanner() {
           <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div className="flex items-center space-x-4">
               <div className="text-center">
-                <div className="text-2xl font-bold text-primary">{weeklyTasks.length}</div>
-                <p className="text-xs text-gray-600">Total Tasks</p>
+                <div className="text-2xl font-bold text-primary">{allWeekTasks.length}</div>
+                <p className="text-xs text-gray-600">Due This Week</p>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-green-600">
-                  {weeklyTasks.filter(t => t.status === "completed").length}
-                </div>
+                <div className="text-2xl font-bold text-green-600">{completedTasks}</div>
                 <p className="text-xs text-gray-600">Completed</p>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-yellow-600">
-                  {weeklyTasks.filter(t => t.status !== "completed").length}
-                </div>
-                <p className="text-xs text-gray-600">Remaining</p>
+                <div className="text-2xl font-bold text-blue-600">{totalScheduledItems}</div>
+                <p className="text-xs text-gray-600">Work Sessions</p>
               </div>
             </div>
             <div className="flex items-center space-x-3">
@@ -283,109 +309,140 @@ export default function WeeklyPlanner() {
             </div>
           </div>
 
-          {/* Daily Tasks */}
-          <div className="space-y-4">
-            {weeklyTasks.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                <Calendar className="mx-auto mb-3 text-gray-400" size={32} />
-                <p>No tasks scheduled for this week</p>
-                <p className="text-sm">Add some tasks to get started!</p>
-              </div>
-            ) : (
-              Object.entries(tasksByDay).map(([dayKey, dayTasks]) => {
-                const date = new Date(dayKey + 'T00:00:00');
-                const dayName = date.toLocaleDateString("en-US", { weekday: "long" });
-                const dayDate = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-                const isToday = date.toDateString() === new Date().toDateString();
+          {/* Daily Smart Schedule */}
+          <div className="space-y-4 max-h-[600px] overflow-y-auto">
+            {Object.entries(weeklyPlan).map(([dayKey, dayPlan]) => {
+              const date = new Date(dayKey + 'T00:00:00');
+              const dayName = date.toLocaleDateString("en-US", { weekday: "long" });
+              const dayDate = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+              const isToday = date.toDateString() === new Date().toDateString();
 
-                return (
-                  <div key={dayKey} className={`border rounded-lg ${isToday ? 'ring-2 ring-primary/20 bg-primary/5' : ''}`}>
-                    <div className={`px-4 py-2 border-b ${isToday ? 'bg-primary/10' : 'bg-gray-50'}`}>
-                      <div className="flex items-center justify-between">
-                        <h4 className={`font-medium ${isToday ? 'text-primary' : 'text-gray-900'}`}>
-                          {dayName} - {dayDate}
-                          {isToday && <span className="ml-2 text-xs bg-primary text-white px-2 py-1 rounded">Today</span>}
-                        </h4>
-                        <span className="text-sm text-gray-500">
-                          {dayTasks.length} task{dayTasks.length !== 1 ? 's' : ''}
-                        </span>
-                      </div>
-                    </div>
+              const hasItems = dayPlan.dueTasks.length > 0 || dayPlan.scheduledItems.length > 0;
 
-                    <div className="p-4 space-y-3">
-                      {dayTasks.length === 0 ? (
-                        <p className="text-sm text-gray-500 text-center py-2">No tasks for this day</p>
-                      ) : (
-                        dayTasks.map(task => (
-                          <div
-                            key={task.id}
-                            className="flex items-center space-x-3 p-3 border rounded-lg hover:shadow-sm transition-shadow"
-                          >
-                            <Checkbox
-                              checked={task.status === "completed"}
-                              onCheckedChange={(checked) => handleTaskComplete(task.id, !!checked)}
-                              disabled={updateTaskMutation.isPending}
-                              className="h-5 w-5"
-                            />
+              return (
+                <div key={dayKey} className={cn(
+                  "border rounded-lg p-4",
+                  isToday ? "border-primary bg-primary/5" : "border-gray-200"
+                )}>
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className={cn(
+                      "font-semibold",
+                      isToday ? "text-primary" : "text-gray-700"
+                    )}>
+                      {dayName}
+                      {isToday && <span className="ml-2 text-xs bg-primary text-white px-2 py-1 rounded">Today</span>}
+                    </h4>
+                    <span className="text-sm text-gray-500">{dayDate}</span>
+                  </div>
 
-                            <div className="flex-1">
-                              <div className="flex items-center space-x-2 mb-1">
-                                <h5 className={`font-medium ${task.status === "completed" ? "text-gray-500 line-through" : "text-gray-900"}`}>
+                  {!hasItems ? (
+                    <p className="text-sm text-gray-500 italic">No tasks or work sessions</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {/* Due Tasks */}
+                      {dayPlan.dueTasks.length > 0 && (
+                        <div className="space-y-2">
+                          <h5 className="text-xs font-semibold text-red-700 flex items-center">
+                            <CalendarDays className="h-3 w-3 mr-1" />
+                            DUE TODAY
+                          </h5>
+                          {dayPlan.dueTasks.map((task) => (
+                            <div
+                              key={`due-${task.id}`}
+                              className="flex items-center space-x-3 p-2 bg-red-50 border border-red-200 rounded"
+                            >
+                              <Checkbox
+                                checked={task.status === "completed"}
+                                onCheckedChange={(checked) => handleTaskComplete(task.id, !!checked)}
+                                disabled={updateTaskMutation.isPending}
+                                className="h-4 w-4"
+                              />
+
+                              <div className="flex-1">
+                                <p className={cn(
+                                  "text-sm font-medium",
+                                  task.status === "completed" ? "text-gray-500 line-through" : "text-gray-900"
+                                )}>
                                   {task.title}
-                                </h5>
-                                <Badge className={getPriorityColor(task.priority)}>
-                                  {task.priority}
-                                </Badge>
-                                <Badge className={getTaskStatusColor(task.status)}>
-                                  {task.status.replace("_", " ")}
-                                </Badge>
+                                </p>
+                                <div className="flex items-center space-x-2 mt-1">
+                                  <Badge className="bg-red-600 text-white text-xs">
+                                    DUE
+                                  </Badge>
+                                  <span className="text-xs text-gray-500">
+                                    {new Date(task.dueDate).toLocaleTimeString("en-US", { 
+                                      hour: "numeric", 
+                                      minute: "2-digit" 
+                                    })} • +{task.xpReward} XP
+                                  </span>
+                                </div>
                               </div>
-                              <div className="flex items-center space-x-4 text-sm text-gray-500">
-                                <span>Due: {formatTime(task.dueDate)}</span>
-                                <span>•</span>
-                                <span>+{task.xpReward} XP</span>
-                              </div>
-                            </div>
 
-                            <div className="flex items-center space-x-2">
-                              <Select
-                                value={task.status}
-                                onValueChange={(status) => handleStatusChange(task.id, status as Task["status"])}
-                              >
-                                <SelectTrigger className="w-32">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="not_started">Not Started</SelectItem>
-                                  <SelectItem value="in_progress">In Progress</SelectItem>
-                                  <SelectItem value="completed">Completed</SelectItem>
-                                  <SelectItem value="submitted">Submitted</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setEditingTask(task)}
-                              >
-                                <Edit3 className="h-4 w-4 text-gray-500" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => deleteTaskMutation.mutate(task.id)}
-                                disabled={deleteTaskMutation.isPending}
-                              >
-                                <Trash2 className="h-4 w-4 text-red-500" />
-                              </Button>
+                              <div className="flex items-center space-x-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setEditingTask(task)}
+                                  className="h-6 w-6 p-0"
+                                >
+                                  <Edit className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => deleteTaskMutation.mutate(task.id)}
+                                  disabled={deleteTaskMutation.isPending}
+                                  className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </Button>
+                              </div>
                             </div>
-                          </div>
-                        ))
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Scheduled Work Sessions */}
+                      {dayPlan.scheduledItems.length > 0 && (
+                        <div className="space-y-2">
+                          <h5 className="text-xs font-semibold text-blue-700 flex items-center">
+                            <Clock className="h-3 w-3 mr-1" />
+                            RECOMMENDED WORK SESSIONS
+                          </h5>
+                          {dayPlan.scheduledItems.map((item, index) => {
+                            const sessionColor = getSessionColor(item.sessionType, item.originalTask, date);
+                            return (
+                              <div
+                                key={`scheduled-${item.taskId}-${index}`}
+                                className={`flex items-center space-x-3 p-2 rounded border ${sessionColor}`}
+                              >
+                                <div className="flex items-center space-x-1">
+                                  {getSessionIcon(item.sessionType)}
+                                </div>
+
+                                <div className="flex-1">
+                                  <p className="text-sm font-medium text-gray-900">
+                                    {item.description}
+                                  </p>
+                                  <div className="flex items-center space-x-2 mt-1">
+                                    <Badge className={`text-xs ${sessionColor}`}>
+                                      {item.sessionType.toUpperCase()}
+                                    </Badge>
+                                    <span className="text-xs text-gray-500">
+                                      {item.originalTask.priority} priority • Due {new Date(item.originalTask.dueDate).toLocaleDateString()}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       )}
                     </div>
-                  </div>
-                );
-              })
-            )}
+                  )}
+                </div>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
