@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Filter, Edit, Trash2 } from "lucide-react";
-import { Task } from "@shared/schema";
+import { Task, Course } from "@shared/schema";
 import { formatDateTime, getPriorityColor, getTaskStatusColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import QuickAddTask from "@/components/modals/quick-add-task";
@@ -17,11 +17,16 @@ export default function Tasks() {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
+  const [courseFilter, setCourseFilter] = useState("all");
   
   const queryClient = useQueryClient();
 
   const { data: tasks, isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
+  });
+
+  const { data: courses } = useQuery({
+    queryKey: ["/api/courses"],
   });
 
   const updateTaskMutation = useMutation({
@@ -57,6 +62,7 @@ export default function Tasks() {
   const filteredTasks = tasks?.filter(task => {
     if (statusFilter !== "all" && task.status !== statusFilter) return false;
     if (priorityFilter !== "all" && task.priority !== priorityFilter) return false;
+    if (courseFilter !== "all" && task.courseId !== courseFilter) return false;
     return true;
   }) || [];
 
@@ -127,6 +133,22 @@ export default function Tasks() {
                     <SelectItem value="low">Low</SelectItem>
                     <SelectItem value="medium">Medium</SelectItem>
                     <SelectItem value="high">High</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center space-x-2">
+                <label className="text-sm font-medium text-gray-700">Course:</label>
+                <Select value={courseFilter} onValueChange={setCourseFilter}>
+                  <SelectTrigger className="w-48">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Courses</SelectItem>
+                    {courses?.map((course: any) => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {course.name} ({course.code})
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
