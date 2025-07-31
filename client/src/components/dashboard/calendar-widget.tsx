@@ -151,13 +151,28 @@ export default function CalendarWidget() {
     }
   };
 
-  const getSessionColor = (sessionType: string) => {
-    switch (sessionType) {
-      case 'start': return 'bg-green-100 text-green-800 border-green-200';
-      case 'work': return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'review': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'due': return 'bg-red-100 text-red-800 border-red-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+  const getSessionColor = (sessionType: string, originalTask: Task, currentDate: Date) => {
+    const dueDate = new Date(originalTask.dueDate);
+    const isDueDate = currentDate.toDateString() === dueDate.toDateString();
+    
+    if (isDueDate) {
+      // On due date, use specific colors
+      switch (sessionType) {
+        case 'start': return 'bg-green-100 text-green-800 border-green-200';
+        case 'work': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        case 'review': return 'bg-red-100 text-red-800 border-red-200';
+        case 'due': return 'bg-red-100 text-red-800 border-red-200';
+        default: return 'bg-gray-100 text-gray-800 border-gray-200';
+      }
+    } else {
+      // Leading up to due date, keep start assignments green and work activities yellow
+      switch (sessionType) {
+        case 'start': return 'bg-green-100 text-green-800 border-green-200';
+        case 'work': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        case 'review': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+        case 'due': return 'bg-red-100 text-red-800 border-red-200';
+        default: return 'bg-gray-100 text-gray-800 border-gray-200';
+      }
     }
   };
 
@@ -295,30 +310,33 @@ export default function CalendarWidget() {
                           <Clock className="h-3 w-3 mr-1" />
                           RECOMMENDED WORK
                         </h5>
-                        {dayPlan.scheduledItems.map((item, index) => (
-                          <div
-                            key={`scheduled-${item.taskId}-${index}`}
-                            className={`flex items-center space-x-3 p-2 rounded border ${getSessionColor(item.sessionType)}`}
-                          >
-                            <div className="flex items-center space-x-1">
-                              {getSessionIcon(item.sessionType)}
-                            </div>
+                        {dayPlan.scheduledItems.map((item, index) => {
+                          const sessionColor = getSessionColor(item.sessionType, item.originalTask, date);
+                          return (
+                            <div
+                              key={`scheduled-${item.taskId}-${index}`}
+                              className={`flex items-center space-x-3 p-2 rounded border ${sessionColor}`}
+                            >
+                              <div className="flex items-center space-x-1">
+                                {getSessionIcon(item.sessionType)}
+                              </div>
 
-                            <div className="flex-1">
-                              <p className="text-sm font-medium text-gray-900">
-                                {item.description}
-                              </p>
-                              <div className="flex items-center space-x-2 mt-1">
-                                <Badge className={`text-xs ${getSessionColor(item.sessionType)}`}>
-                                  {item.sessionType.toUpperCase()}
-                                </Badge>
-                                <span className="text-xs text-gray-500">
-                                  {item.originalTask.priority} priority • Due {new Date(item.originalTask.dueDate).toLocaleDateString()}
-                                </span>
+                              <div className="flex-1">
+                                <p className="text-sm font-medium text-gray-900">
+                                  {item.description}
+                                </p>
+                                <div className="flex items-center space-x-2 mt-1">
+                                  <Badge className={`text-xs ${sessionColor}`}>
+                                    {item.sessionType.toUpperCase()}
+                                  </Badge>
+                                  <span className="text-xs text-gray-500">
+                                    {item.originalTask.priority} priority • Due {new Date(item.originalTask.dueDate).toLocaleDateString()}
+                                  </span>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>
