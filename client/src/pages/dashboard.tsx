@@ -99,11 +99,6 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Achievements Widget */}
-          <div>
-            <AchievementsWidget />
-          </div>
-
           {/* Enhanced Action Buttons - Half Screen Each */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             {/* Upload Syllabus - Half Screen */}
@@ -139,6 +134,11 @@ export default function Dashboard() {
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Achievements Widget */}
+          <div>
+            <AchievementsWidget />
           </div>
 
         {/* Progress Overview */}
