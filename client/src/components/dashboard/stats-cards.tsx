@@ -2,8 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Clock, Star, Flame, Calendar, Trophy } from "lucide-react";
 
+interface StatsData {
+  todaysPendingTasks: number;
+  weeklyPendingTasks: number;
+  weeklyXP: number;
+  studyStreak: number;
+  dueToday: number;
+}
+
 export default function StatsCards() {
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading } = useQuery<StatsData>({
     queryKey: ["/api/stats"],
   });
 

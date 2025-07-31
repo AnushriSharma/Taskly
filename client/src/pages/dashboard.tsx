@@ -81,11 +81,9 @@ export default function Dashboard() {
 
       {/* Dashboard Content */}
       <div className="flex-1 overflow-y-auto">
-        <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 lg:space-y-8 min-h-full"></div>
-        {/* Stats Cards */}
-        <StatsCards />
-
-        
+        <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 lg:space-y-8 min-h-full">
+          {/* Stats Cards */}
+          <StatsCards />
 
           {/* Today's Tasks and Weekly Tasks Side by Side */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
@@ -108,7 +106,7 @@ export default function Dashboard() {
             </div>
 
             {/* Quick Add Task Form - Half Screen */}
-            <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"></div>
+            <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Create New Task</h3>
               <QuickAddTaskForm />
             </div>
@@ -119,7 +117,7 @@ export default function Dashboard() {
             <AchievementsWidget />
           </div>
 
-        {/* Progress Overview */}
+          {/* Progress Overview */}
           <ProgressOverview />
         </div>
       </div>

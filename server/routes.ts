@@ -21,7 +21,7 @@ const upload = multer({
     if (file.mimetype === 'application/pdf' || file.mimetype === 'text/plain') {
       cb(null, true);
     } else {
-      cb(new Error('Only PDF and text files are allowed'), false);
+      cb(new Error('Only PDF and text files are allowed'));
     }
   }
 });

@@ -198,7 +198,7 @@ export default function CalendarWidget() {
         </div>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4 max-h-[600px] overflow-y-auto"></div>
+        <div className="space-y-4 max-h-[600px] overflow-y-auto">
           {Object.entries(weeklyPlan).map(([dayKey, dayPlan]) => {
             const date = new Date(dayKey + 'T00:00:00');
             const dayName = date.toLocaleDateString("en-US", { weekday: "long" });

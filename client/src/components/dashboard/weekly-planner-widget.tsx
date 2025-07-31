@@ -176,7 +176,7 @@ export default function WeeklyPlannerWidget() {
         </div>
       </CardHeader>
       
-      <CardContent className="space-y-4 max-h-[600px] overflow-y-auto"></div>
+      <CardContent className="space-y-4 max-h-[600px] overflow-y-auto">
         {/* Today's Summary */}
         <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
           <div className="flex items-center space-x-3">
