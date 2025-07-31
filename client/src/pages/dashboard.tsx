@@ -99,20 +99,20 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Upload Section */}
-          <div id="upload-area">
-            <QuickUpload />
-          </div>
-
           {/* Achievements Widget */}
           <div>
             <AchievementsWidget />
           </div>
 
-          {/* Enhanced Action Buttons */}
+          {/* Enhanced Action Buttons - Half Screen Each */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-            {/* Quick Add Task Button with Preview */}
-            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+            {/* Upload Syllabus - Half Screen */}
+            <div className="h-full">
+              <QuickUpload />
+            </div>
+
+            {/* Quick Add Task Button with Preview - Half Screen */}
+            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm h-full">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold text-gray-900">Quick Add Task</h3>
                 <Button onClick={() => setShowQuickAdd(true)} size="sm">
@@ -138,24 +138,6 @@ export default function Dashboard() {
                   <span className="font-medium text-blue-600">+30 XP</span>
                 </div>
               </div>
-            </div>
-
-            {/* Upload Syllabus Button */}
-            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900">Upload Syllabus</h3>
-                <Button 
-                  onClick={() => document.querySelector('#upload-area')?.scrollIntoView({ behavior: 'smooth' })}
-                  variant="outline" 
-                  size="sm"
-                >
-                  <CloudUpload className="h-4 w-4 mr-2" />
-                  Upload
-                </Button>
-              </div>
-              <p className="text-sm text-gray-600">
-                Upload your course syllabus to automatically generate tasks and assignments with smart parsing.
-              </p>
             </div>
           </div>
 
