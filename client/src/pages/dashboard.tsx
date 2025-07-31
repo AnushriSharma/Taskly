@@ -84,24 +84,7 @@ export default function Dashboard() {
         {/* Stats Cards */}
         <StatsCards />
 
-        {/* Quick Actions */}
-          <div className="flex justify-center gap-4">
-            <Button onClick={() => setShowQuickAdd(true)} size="lg" className="px-4 sm:px-8 py-2 sm:py-3 text-sm sm:text-base">
-              <Plus className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-              <span className="hidden sm:inline">Quick Add Task</span>
-              <span className="sm:hidden">Add Task</span>
-            </Button>
-            <Button 
-              onClick={() => document.querySelector('#upload-area')?.scrollIntoView({ behavior: 'smooth' })}
-              variant="outline" 
-              size="lg" 
-              className="px-4 sm:px-8 py-2 sm:py-3 text-sm sm:text-base"
-            >
-              <CloudUpload className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-              <span className="hidden sm:inline">Upload Syllabus</span>
-              <span className="sm:hidden">Upload</span>
-            </Button>
-          </div>
+        
 
           {/* Today's Plan and Weekly Planner Side by Side */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
@@ -124,6 +107,56 @@ export default function Dashboard() {
           {/* Achievements Widget */}
           <div>
             <AchievementsWidget />
+          </div>
+
+          {/* Enhanced Action Buttons */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            {/* Quick Add Task Button with Preview */}
+            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">Quick Add Task</h3>
+                <Button onClick={() => setShowQuickAdd(true)} size="sm">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Task
+                </Button>
+              </div>
+              <div className="space-y-3 text-sm text-gray-600">
+                <div className="flex items-center justify-between">
+                  <span>Assignment:</span>
+                  <span className="font-medium">Click to specify</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Due Date:</span>
+                  <span className="font-medium">To be set</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Priority:</span>
+                  <span className="px-2 py-1 bg-gray-100 rounded-full text-xs font-medium">Medium</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>XP Reward:</span>
+                  <span className="font-medium text-blue-600">+30 XP</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Upload Syllabus Button */}
+            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">Upload Syllabus</h3>
+                <Button 
+                  onClick={() => document.querySelector('#upload-area')?.scrollIntoView({ behavior: 'smooth' })}
+                  variant="outline" 
+                  size="sm"
+                >
+                  <CloudUpload className="h-4 w-4 mr-2" />
+                  Upload
+                </Button>
+              </div>
+              <p className="text-sm text-gray-600">
+                Upload your course syllabus to automatically generate tasks and assignments with smart parsing.
+              </p>
+            </div>
           </div>
 
         {/* Progress Overview */}
