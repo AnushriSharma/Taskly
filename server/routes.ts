@@ -26,6 +26,129 @@ const upload = multer({
   }
 });
 
+// Achievement checking function
+async function checkAndUnlockAchievements(userId: string, completedTask: any = null) {
+  try {
+    const [user, userTasks, userAchievements] = await Promise.all([
+      storage.getUser(userId),
+      storage.getTasksByUserId(userId),
+      storage.getAchievementsByUserId(userId)
+    ]);
+
+    if (!user || !userTasks) return;
+
+    const unlockedTypes = userAchievements.map(a => a.type);
+    const completedTasks = userTasks.filter(t => t.status === "completed");
+
+    // Check for "Getting Started" achievement (first task completed)
+    if (!unlockedTypes.includes("first_task") && completedTasks.length >= 1) {
+      await storage.createAchievement({
+        userId,
+        type: "first_task",
+        title: "Getting Started",
+        description: "Complete your first task",
+        icon: "fas fa-play",
+        xpAwarded: 25
+      });
+
+      // Award XP for achievement
+      await storage.updateUser(userId, {
+        xp: user.xp + 25,
+        level: Math.floor((user.xp + 25) / 1000) + 1
+      });
+    }
+
+    // Check for "Early Bird" achievement (3 tasks submitted before due date)
+    if (!unlockedTypes.includes("early_bird")) {
+      const earlyTasks = completedTasks.filter(task => {
+        return task.completedAt && task.dueDate && 
+               new Date(task.completedAt) < new Date(task.dueDate);
+      });
+
+      if (earlyTasks.length >= 3) {
+        await storage.createAchievement({
+          userId,
+          type: "early_bird",
+          title: "Early Bird",
+          description: "Submit 3 tasks before their due date",
+          icon: "fas fa-clock",
+          xpAwarded: 50
+        });
+
+        // Award XP for achievement
+        const updatedUser = await storage.getUser(userId);
+        if (updatedUser) {
+          await storage.updateUser(userId, {
+            xp: updatedUser.xp + 50,
+            level: Math.floor((updatedUser.xp + 50) / 1000) + 1
+          });
+        }
+      }
+    }
+
+    // Check for "Week Warrior" achievement (5 tasks in one week)
+    if (!unlockedTypes.includes("week_warrior")) {
+      const startOfWeek = new Date();
+      startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
+      startOfWeek.setHours(0, 0, 0, 0);
+
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 6);
+      endOfWeek.setHours(23, 59, 59, 999);
+
+      const weeklyCompletedTasks = completedTasks.filter(task => {
+        return task.completedAt && 
+               new Date(task.completedAt) >= startOfWeek && 
+               new Date(task.completedAt) <= endOfWeek;
+      });
+
+      if (weeklyCompletedTasks.length >= 5) {
+        await storage.createAchievement({
+          userId,
+          type: "week_warrior",
+          title: "Week Warrior",
+          description: "Complete 5 tasks in one week",
+          icon: "fas fa-trophy",
+          xpAwarded: 100
+        });
+
+        // Award XP for achievement
+        const updatedUser = await storage.getUser(userId);
+        if (updatedUser) {
+          await storage.updateUser(userId, {
+            xp: updatedUser.xp + 100,
+            level: Math.floor((updatedUser.xp + 100) / 1000) + 1
+          });
+        }
+      }
+    }
+
+    // Check for "Level Up" achievement
+    if (!unlockedTypes.includes("level_up") && user.level >= 2) {
+      await storage.createAchievement({
+        userId,
+        type: "level_up",
+        title: "Level Up",
+        description: "Reach a new level",
+        icon: "fas fa-arrow-up",
+        xpAwarded: 50
+      });
+
+      // Award XP for achievement
+      const updatedUser = await storage.getUser(userId);
+      if (updatedUser) {
+        await storage.updateUser(userId, {
+          xp: updatedUser.xp + 50,
+          level: Math.floor((updatedUser.xp + 50) / 1000) + 1
+        });
+      }
+    }
+
+  } catch (error) {
+    console.error("Error checking achievements:", error);
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   const authService = new AuthService(storage);
 
@@ -226,6 +349,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             xp: newXp,
             level: newLevel,
           });
+
+          // Check and unlock achievements
+          await checkAndUnlockAchievements(req.userId!, task);
         }
       }
 
@@ -251,6 +377,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Achievement routes (protected)
   app.get("/api/achievements", authenticateToken, async (req: AuthRequest, res) => {
     try {
+      // Check for missing achievements on every fetch (one-time migration)
+      await checkAndUnlockAchievements(req.userId!, null);
+      
       const achievements = await storage.getAchievementsByUserId(req.userId!);
       res.json(achievements);
     } catch (error) {
