@@ -4,11 +4,12 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Target, CalendarDays } from "lucide-react";
 import { Task } from "@shared/schema";
 import { formatDateTime, getPriorityColor, cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useState, useMemo } from "react";
+import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
 
 // Helper functions for week calculations
 const getStartOfWeek = (date: Date): Date => {
@@ -51,39 +52,47 @@ export default function CalendarWidget() {
   const weekStart = useMemo(() => getStartOfWeek(currentWeek), [currentWeek]);
   const weekEnd = useMemo(() => getEndOfWeek(currentWeek), [currentWeek]);
 
-  // Filter tasks for current week and group by day
-  const weeklyTasks = useMemo(() => {
-    if (!tasks) return [];
-    
-    return tasks.filter(task => {
-      const taskDate = new Date(task.dueDate);
-      return taskDate >= weekStart && taskDate <= weekEnd;
-    }).sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
-  }, [tasks, weekStart, weekEnd]);
+  // Generate smart schedule for all tasks
+  const taskSchedule = useMemo(() => {
+    if (!tasks) return {};
+    return generateWeeklySchedule(tasks);
+  }, [tasks]);
 
-  // Group tasks by day
-  const tasksByDay = useMemo(() => {
-    const grouped: { [key: string]: Task[] } = {};
+  // Group tasks and scheduled items by day
+  const weeklyPlan = useMemo(() => {
+    const plan: { [key: string]: { dueTasks: Task[], scheduledItems: TaskScheduleItem[] } } = {};
     
     // Initialize all days of the week
     for (let i = 0; i < 7; i++) {
       const day = new Date(weekStart);
       day.setDate(weekStart.getDate() + i);
       const dayKey = day.toISOString().split('T')[0];
-      grouped[dayKey] = [];
+      plan[dayKey] = { dueTasks: [], scheduledItems: [] };
     }
     
-    // Group tasks by day
-    weeklyTasks.forEach(task => {
-      const taskDate = new Date(task.dueDate);
-      const dayKey = taskDate.toISOString().split('T')[0];
-      if (grouped[dayKey]) {
-        grouped[dayKey].push(task);
+    // Add due tasks
+    if (tasks) {
+      tasks.forEach(task => {
+        const taskDate = new Date(task.dueDate);
+        if (taskDate >= weekStart && taskDate <= weekEnd) {
+          const dayKey = taskDate.toISOString().split('T')[0];
+          if (plan[dayKey]) {
+            plan[dayKey].dueTasks.push(task);
+          }
+        }
+      });
+    }
+    
+    // Add scheduled items
+    Object.entries(taskSchedule).forEach(([dateKey, items]) => {
+      const date = new Date(dateKey + 'T00:00:00');
+      if (date >= weekStart && date <= weekEnd && plan[dateKey]) {
+        plan[dateKey].scheduledItems = items;
       }
     });
     
-    return grouped;
-  }, [weeklyTasks, weekStart]);
+    return plan;
+  }, [tasks, taskSchedule, weekStart, weekEnd]);
 
   const handleTaskComplete = (taskId: string, completed: boolean) => {
     updateTaskMutation.mutate({
@@ -104,12 +113,23 @@ export default function CalendarWidget() {
     return `${startStr} - ${endStr}`;
   };
 
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case "high": return "bg-red-500";
-      case "medium": return "bg-yellow-500";
-      case "low": return "bg-green-500";
-      default: return "bg-primary";
+  const getSessionIcon = (sessionType: string) => {
+    switch (sessionType) {
+      case 'start': return <Target className="h-3 w-3" />;
+      case 'work': return <Clock className="h-3 w-3" />;
+      case 'review': return <Target className="h-3 w-3" />;
+      case 'due': return <CalendarDays className="h-3 w-3" />;
+      default: return <Clock className="h-3 w-3" />;
+    }
+  };
+
+  const getSessionColor = (sessionType: string) => {
+    switch (sessionType) {
+      case 'start': return 'bg-green-100 text-green-800 border-green-200';
+      case 'work': return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'review': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'due': return 'bg-red-100 text-red-800 border-red-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
     }
   };
 
@@ -134,7 +154,7 @@ export default function CalendarWidget() {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-gray-900">Weekly View</h3>
+          <h3 className="text-lg font-semibold text-gray-900">Smart Weekly Planner</h3>
           <div className="flex items-center space-x-2">
             <Button variant="ghost" size="sm" onClick={() => navigateWeek('prev')}>
               <ChevronLeft className="h-4 w-4" />
@@ -150,11 +170,13 @@ export default function CalendarWidget() {
       </CardHeader>
       <CardContent>
         <div className="space-y-4 max-h-96 overflow-y-auto">
-          {Object.entries(tasksByDay).map(([dayKey, dayTasks]) => {
+          {Object.entries(weeklyPlan).map(([dayKey, dayPlan]) => {
             const date = new Date(dayKey + 'T00:00:00');
             const dayName = date.toLocaleDateString("en-US", { weekday: "long" });
             const dayDate = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
             const isToday = date.toDateString() === new Date().toDateString();
+            
+            const hasItems = dayPlan.dueTasks.length > 0 || dayPlan.scheduledItems.length > 0;
             
             return (
               <div key={dayKey} className={cn(
@@ -171,53 +193,86 @@ export default function CalendarWidget() {
                   <span className="text-sm text-gray-500">{dayDate}</span>
                 </div>
                 
-                {dayTasks.length === 0 ? (
-                  <p className="text-sm text-gray-500 italic">No tasks</p>
+                {!hasItems ? (
+                  <p className="text-sm text-gray-500 italic">No tasks or work sessions</p>
                 ) : (
-                  <div className="space-y-2">
-                    {dayTasks.map((task) => (
-                      <div
-                        key={task.id}
-                        className="flex items-center space-x-3 p-2 bg-white rounded border"
-                      >
-                        <Checkbox
-                          checked={task.status === "completed"}
-                          onCheckedChange={(checked) => handleTaskComplete(task.id, !!checked)}
-                          disabled={updateTaskMutation.isPending}
-                          className="h-4 w-4"
-                        />
-                        
-                        <div className={`w-2 h-2 ${getPriorityColor(task.priority)} rounded-full`}></div>
-                        
-                        <div className="flex-1">
-                          <p className={cn(
-                            "text-sm font-medium",
-                            task.status === "completed" ? "text-gray-500 line-through" : "text-gray-900"
-                          )}>
-                            {task.title}
-                          </p>
-                          <div className="flex items-center space-x-2 mt-1">
-                            <Badge className={`text-xs ${
-                              task.status === "completed" 
-                                ? "bg-gray-200 text-gray-600" 
-                                : getPriorityColor(task.priority) === "bg-red-500" 
-                                  ? "bg-red-100 text-red-800"
-                                  : getPriorityColor(task.priority) === "bg-yellow-500"
-                                    ? "bg-yellow-100 text-yellow-800"
-                                    : "bg-green-100 text-green-800"
-                            }`}>
-                              {task.status === "completed" ? "Completed" : task.priority}
-                            </Badge>
-                            <span className="text-xs text-gray-500">
-                              {new Date(task.dueDate).toLocaleTimeString("en-US", { 
-                                hour: "numeric", 
-                                minute: "2-digit" 
-                              })} • +{task.xpReward} XP
-                            </span>
+                  <div className="space-y-3">
+                    {/* Due Tasks */}
+                    {dayPlan.dueTasks.length > 0 && (
+                      <div className="space-y-2">
+                        <h5 className="text-xs font-semibold text-red-700 flex items-center">
+                          <CalendarDays className="h-3 w-3 mr-1" />
+                          DUE TODAY
+                        </h5>
+                        {dayPlan.dueTasks.map((task) => (
+                          <div
+                            key={`due-${task.id}`}
+                            className="flex items-center space-x-3 p-2 bg-red-50 border border-red-200 rounded"
+                          >
+                            <Checkbox
+                              checked={task.status === "completed"}
+                              onCheckedChange={(checked) => handleTaskComplete(task.id, !!checked)}
+                              disabled={updateTaskMutation.isPending}
+                              className="h-4 w-4"
+                            />
+                            
+                            <div className="flex-1">
+                              <p className={cn(
+                                "text-sm font-medium",
+                                task.status === "completed" ? "text-gray-500 line-through" : "text-gray-900"
+                              )}>
+                                {task.title}
+                              </p>
+                              <div className="flex items-center space-x-2 mt-1">
+                                <Badge className="bg-red-600 text-white text-xs">
+                                  DUE
+                                </Badge>
+                                <span className="text-xs text-gray-500">
+                                  {new Date(task.dueDate).toLocaleTimeString("en-US", { 
+                                    hour: "numeric", 
+                                    minute: "2-digit" 
+                                  })} • +{task.xpReward} XP
+                                </span>
+                              </div>
+                            </div>
                           </div>
-                        </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
+
+                    {/* Scheduled Work Sessions */}
+                    {dayPlan.scheduledItems.length > 0 && (
+                      <div className="space-y-2">
+                        <h5 className="text-xs font-semibold text-blue-700 flex items-center">
+                          <Clock className="h-3 w-3 mr-1" />
+                          RECOMMENDED WORK
+                        </h5>
+                        {dayPlan.scheduledItems.map((item, index) => (
+                          <div
+                            key={`scheduled-${item.taskId}-${index}`}
+                            className={`flex items-center space-x-3 p-2 rounded border ${getSessionColor(item.sessionType)}`}
+                          >
+                            <div className="flex items-center space-x-1">
+                              {getSessionIcon(item.sessionType)}
+                            </div>
+                            
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-gray-900">
+                                {item.description}
+                              </p>
+                              <div className="flex items-center space-x-2 mt-1">
+                                <Badge className={`text-xs ${getSessionColor(item.sessionType)}`}>
+                                  {item.sessionType.toUpperCase()}
+                                </Badge>
+                                <span className="text-xs text-gray-500">
+                                  {item.originalTask.priority} priority • Due {new Date(item.originalTask.dueDate).toLocaleDateString()}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
