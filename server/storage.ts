@@ -521,26 +521,7 @@ export class DatabaseStorage implements IStorage {
     const [syllabus] = await db.select().from(syllabi).where(eq(syllabi.id, id));
     return syllabus || undefined;
   }
-  async updateUser(userId: string, updates: Partial<User>): Promise<User | null> {
-    try {
-      console.log("Storage: Updating user", userId, "with:", updates);
-
-      const [updatedUser] = await this.db
-        .update(users)
-        .set({
-          ...updates,
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, userId))
-        .returning();
-
-      console.log("Storage: User updated successfully:", updatedUser?.id);
-      return updatedUser || null;
-    } catch (error) {
-      console.error("Storage: Failed to update user:", error);
-      return null;
-    }
-  }
+  
 }
 
 export const storage = new DatabaseStorage();
