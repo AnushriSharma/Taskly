@@ -1,7 +1,13 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Plus, Bell, CloudUpload } from "lucide-react";
+import { Bell, Plus } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { useQuery } from "@tanstack/react-query";
+import { Stats } from "@shared/schema";
+import { Notifications } from "@/components/ui/notifications";
+import { useNotifications } from "@/hooks/use-notifications";
+import { CloudUpload } from "lucide-react";
 import StatsCards from "@/components/dashboard/stats-cards";
 import WeeklyPlannerWidget from "@/components/dashboard/weekly-planner-widget";
 import QuickUpload from "@/components/dashboard/quick-upload";
@@ -28,6 +34,8 @@ export default function Dashboard() {
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [showWelcomeTour, setShowWelcomeTour] = useState(false);
   const [showSetupForm, setShowSetupForm] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const { notifications, markAsRead, markAllAsRead, deleteNotification } = useNotifications();
 
   useEffect(() => {
     // Check if user needs onboarding
@@ -66,7 +74,7 @@ export default function Dashboard() {
           <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
             {/* Notifications */}
             <div className="relative">
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" size="icon" onClick={() => setShowNotifications(true)}>
                 <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
                 {(stats?.dueToday ?? 0) > 0 && (
                   <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-4 w-4 sm:h-5 sm:w-5 flex items-center justify-center text-[10px] sm:text-xs">
@@ -138,6 +146,14 @@ export default function Dashboard() {
         open={showSetupForm}
         onOpenChange={setShowSetupForm}
       />
+        <Notifications
+            open={showNotifications}
+            onOpenChange={setShowNotifications}
+            notifications={notifications}
+            markAsRead={markAsRead}
+            markAllAsRead={markAllAsRead}
+            deleteNotification={deleteNotification}
+        />
     </div>
   );
 }
