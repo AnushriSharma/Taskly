@@ -10,6 +10,7 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   name: text("name").notNull(),
   major: text("major"),
+  courseCount: integer("course_count"),
   level: integer("level").notNull().default(1),
   xp: integer("xp").notNull().default(0),
   studyStreak: integer("study_streak").notNull().default(0),

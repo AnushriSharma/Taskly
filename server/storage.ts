@@ -111,6 +111,7 @@ export class MemStorage implements IStorage {
       password: hashedPassword,
       name: "Alex Chen",
       major: "Computer Science",
+      courseCount: 4,
       level: 7,
       xp: 2340,
       studyStreak: 7,
@@ -222,6 +223,7 @@ export class MemStorage implements IStorage {
     const user: User = { 
       ...insertUser,
       major: insertUser.major || null,
+      courseCount: insertUser.courseCount || null,
       id, 
       level: 1,
       xp: 0,

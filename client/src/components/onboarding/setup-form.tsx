@@ -24,6 +24,7 @@ export default function SetupForm({ open, onOpenChange }: SetupFormProps) {
     major: "",
     currentSemester: "",
     studyGoals: "",
+    courseCount: "",
   });
 
   const { toast } = useToast();
@@ -91,6 +92,19 @@ export default function SetupForm({ open, onOpenChange }: SetupFormProps) {
               placeholder="e.g., Fall 2024, Year 2"
               value={formData.currentSemester}
               onChange={(e) => setFormData({ ...formData, currentSemester: e.target.value })}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="courseCount">How many courses are you taking this semester?</Label>
+            <Input
+              id="courseCount"
+              type="number"
+              min="1"
+              max="20"
+              placeholder="e.g., 4"
+              value={formData.courseCount}
+              onChange={(e) => setFormData({ ...formData, courseCount: e.target.value })}
             />
           </div>
 
