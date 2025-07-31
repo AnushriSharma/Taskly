@@ -61,8 +61,13 @@ export default function WeeklyPlannerWidget() {
       return taskDate.toDateString() === today.toDateString();
     }) || [];
 
-    // Get scheduled work sessions for today
-    const scheduledItems = taskSchedule[todayKey] || [];
+    // Get task IDs that are due today
+    const dueTaskIds = new Set(dueTasks.map(task => task.id));
+
+    // Get scheduled work sessions for today, excluding tasks that are already due
+    const scheduledItems = (taskSchedule[todayKey] || []).filter(item => 
+      !dueTaskIds.has(item.taskId)
+    );
 
     return { dueTasks, scheduledItems };
   }, [allTasks, taskSchedule]);
