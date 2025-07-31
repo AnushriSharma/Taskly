@@ -9,6 +9,7 @@ import CalendarWidget from "@/components/dashboard/calendar-widget";
 import AchievementsWidget from "@/components/dashboard/achievements-widget";
 import ProgressOverview from "@/components/dashboard/progress-overview";
 import QuickAddTask from "@/components/modals/quick-add-task";
+import QuickAddTaskForm from "@/components/dashboard/quick-add-task-form";
 import WelcomeTour from "@/components/onboarding/welcome-tour";
 import SetupForm from "@/components/onboarding/setup-form";
 import { useAuth } from "@/lib/auth";
@@ -106,33 +107,10 @@ export default function Dashboard() {
               <QuickUpload />
             </div>
 
-            {/* Quick Add Task Button with Preview - Half Screen */}
-            <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm h-full">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900">Quick Add Task</h3>
-                <Button onClick={() => setShowQuickAdd(true)} size="sm">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Task
-                </Button>
-              </div>
-              <div className="space-y-3 text-sm text-gray-600">
-                <div className="flex items-center justify-between">
-                  <span>Assignment:</span>
-                  <span className="font-medium">Click to specify</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Due Date:</span>
-                  <span className="font-medium">To be set</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Priority:</span>
-                  <span className="px-2 py-1 bg-gray-100 rounded-full text-xs font-medium">Medium</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>XP Reward:</span>
-                  <span className="font-medium text-blue-600">+30 XP</span>
-                </div>
-              </div>
+            {/* Quick Add Task Form - Half Screen */}
+            <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm h-full">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Create New Task</h3>
+              <QuickAddTaskForm />
             </div>
           </div>
 

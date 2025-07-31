@@ -1,0 +1,264 @@
+
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/lib/auth";
+import { Course, InsertTask } from "@shared/schema";
+
+export default function QuickAddTaskForm() {
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    courseId: "none",
+    dueDate: "",
+    priority: "medium",
+    xpReward: 30,
+  });
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  const { data: courses } = useQuery<Course[]>({
+    queryKey: ["/api/courses"],
+  });
+
+  const createTaskMutation = useMutation({
+    mutationFn: async (taskData: InsertTask) => {
+      const response = await apiRequest("POST", "/api/tasks", taskData);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to create task");
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Task created!",
+        description: "Your task has been added successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      resetForm();
+    },
+    onError: (error: Error) => {
+      let errorMessage = "Failed to create task. Please try again.";
+      
+      if (error.message.includes("complete all fields")) {
+        errorMessage = "Please complete all fields before submitting.";
+      } else if (error.message.includes("Invalid due date")) {
+        errorMessage = "Please select a valid due date.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const resetForm = () => {
+    setFormData({
+      title: "",
+      description: "",
+      courseId: "none",
+      dueDate: "",
+      priority: "medium",
+      xpReward: 30,
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Client-side validation
+    if (!formData.title.trim()) {
+      toast({
+        title: "Missing title",
+        description: "Please enter a task title.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.dueDate) {
+      toast({
+        title: "Missing due date",
+        description: "Please select a due date.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const selectedDate = new Date(formData.dueDate);
+    const now = new Date();
+    
+    if (isNaN(selectedDate.getTime())) {
+      toast({
+        title: "Invalid date",
+        description: "Please select a valid due date.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (selectedDate < now) {
+      toast({
+        title: "Invalid due date",
+        description: "Due date cannot be in the past.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!user) {
+      toast({
+        title: "Authentication required",
+        description: "Please log in to create tasks.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const taskData: InsertTask = {
+      userId: user.id,
+      title: formData.title.trim(),
+      description: formData.description.trim() || undefined,
+      courseId: formData.courseId && formData.courseId !== "none" ? formData.courseId : null,
+      dueDate: selectedDate,
+      priority: formData.priority as "low" | "medium" | "high",
+      status: "not_started",
+      xpReward: formData.xpReward,
+    };
+
+    createTaskMutation.mutate(taskData);
+  };
+
+  const handlePriorityChange = (priority: string) => {
+    let xpReward = 30;
+    switch (priority) {
+      case "high":
+        xpReward = 50;
+        break;
+      case "medium":
+        xpReward = 30;
+        break;
+      case "low":
+        xpReward = 15;
+        break;
+    }
+    setFormData({ ...formData, priority, xpReward });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <div>
+        <Label htmlFor="title" className="text-sm">Task Title</Label>
+        <Input
+          id="title"
+          placeholder="Enter task title..."
+          value={formData.title}
+          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+          required
+          className="text-sm"
+        />
+      </div>
+
+      <div>
+        <Label htmlFor="description" className="text-sm">Description (Optional)</Label>
+        <Textarea
+          id="description"
+          placeholder="Add task details, requirements, or notes..."
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          rows={2}
+          className="text-sm"
+        />
+      </div>
+
+      <div>
+        <Label htmlFor="course" className="text-sm">Course (Optional)</Label>
+        <Select
+          value={formData.courseId}
+          onValueChange={(courseId) => setFormData({ ...formData, courseId })}
+        >
+          <SelectTrigger className="text-sm">
+            <SelectValue placeholder="No course selected" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">No course selected</SelectItem>
+            {courses?.map((course) => (
+              <SelectItem key={course.id} value={course.id}>
+                {course.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div>
+        <Label htmlFor="dueDate" className="text-sm">Due Date</Label>
+        <Input
+          id="dueDate"
+          type="datetime-local"
+          value={formData.dueDate}
+          onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+          required
+          className="text-sm"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <Label htmlFor="priority" className="text-sm">Priority</Label>
+          <Select
+            value={formData.priority}
+            onValueChange={handlePriorityChange}
+          >
+            <SelectTrigger className="text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="low">Low Priority</SelectItem>
+              <SelectItem value="medium">Medium Priority</SelectItem>
+              <SelectItem value="high">High Priority</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <Label htmlFor="xpReward" className="text-sm">XP Reward</Label>
+          <Input
+            id="xpReward"
+            type="number"
+            min="1"
+            max="200"
+            value={formData.xpReward}
+            onChange={(e) => setFormData({ ...formData, xpReward: parseInt(e.target.value) || 15 })}
+            placeholder="30"
+            className="text-sm"
+          />
+        </div>
+      </div>
+
+      <Button 
+        type="submit" 
+        className="w-full"
+        disabled={createTaskMutation.isPending}
+      >
+        {createTaskMutation.isPending ? "Creating..." : "Create Task"}
+      </Button>
+    </form>
+  );
+}
