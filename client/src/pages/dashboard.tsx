@@ -5,7 +5,6 @@ import { Plus, Bell } from "lucide-react";
 import StatsCards from "@/components/dashboard/stats-cards";
 import WeeklyPlannerWidget from "@/components/dashboard/weekly-planner-widget";
 import QuickUpload from "@/components/dashboard/quick-upload";
-import SmartUpload from "@/components/dashboard/smart-upload";
 import CalendarWidget from "@/components/dashboard/calendar-widget";
 import AchievementsWidget from "@/components/dashboard/achievements-widget";
 import ProgressOverview from "@/components/dashboard/progress-overview";
@@ -94,9 +93,9 @@ export default function Dashboard() {
             </Button>
           </div>
 
-          {/* Smart Upload Section */}
+          {/* Upload Section */}
           <div>
-            <SmartUpload user={user ?? undefined} />
+            <QuickUpload />
           </div>
 
           {/* Weekly Planner */}
