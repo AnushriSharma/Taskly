@@ -93,27 +93,27 @@ export default function Dashboard() {
             </Button>
           </div>
 
+          {/* Today's Plan and Weekly Planner Side by Side */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
+            {/* Today's Plan (Calendar Widget) */}
+            <div>
+              <CalendarWidget />
+            </div>
+
+            {/* Weekly Planner */}
+            <div>
+              <WeeklyPlannerWidget />
+            </div>
+          </div>
+
           {/* Upload Section */}
           <div>
             <QuickUpload />
           </div>
 
-          {/* Weekly Planner */}
+          {/* Achievements Widget */}
           <div>
-            <WeeklyPlannerWidget />
-          </div>
-
-          {/* Main Dashboard Grid */}
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-            {/* Calendar */}
-            <div className="xl:col-span-2">
-              <CalendarWidget />
-            </div>
-
-            {/* Sidebar Widgets */}
-            <div className="space-y-4 sm:space-y-6">
-              <AchievementsWidget />
-            </div>
+            <AchievementsWidget />
           </div>
 
         {/* Progress Overview */}
