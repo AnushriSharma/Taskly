@@ -16,6 +16,8 @@ import {
   CalendarDays,
   LogOut
 } from "lucide-react";
+import { Notifications } from "@/components/ui/notifications";
+import { useNotifications } from "@/hooks/use-notifications";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: Home },
@@ -30,6 +32,7 @@ const navigation = [
 export default function Sidebar() {
   const [location] = useLocation();
   const { logout } = useAuth();
+  const { notifications, markAsRead, markAllAsRead, deleteNotification } = useNotifications()
 
   const { data: user } = useQuery<User>({
     queryKey: ["/api/user"],
