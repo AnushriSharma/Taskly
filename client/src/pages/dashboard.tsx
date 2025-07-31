@@ -43,24 +43,23 @@ export default function Dashboard() {
     queryKey: ["/api/stats"],
   });
 
-  return (
-    <>
+  <div className="flex flex-col h-full overflow-hidden">
       {/* Top Header */}
-      <header className="bg-white border-b border-gray-200 px-8 py-6">
+      <header className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 flex-shrink-0">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Dashboard</h2>
-            <p className="text-gray-600 mt-1">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">Dashboard</h2>
+            <p className="text-gray-600 mt-1 text-sm sm:text-base hidden sm:block">
               Welcome back! You have {stats?.todaysPendingTasks || 0} tasks due today.
             </p>
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
             {/* Notifications */}
             <div className="relative">
               <Button variant="ghost" size="icon">
-                <Bell className="h-5 w-5" />
+                <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
                 {stats?.dueToday > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-4 w-4 sm:h-5 sm:w-5 flex items-center justify-center text-[10px] sm:text-xs">
                     {stats.dueToday}
                   </span>
                 )}
@@ -71,43 +70,46 @@ export default function Dashboard() {
       </header>
 
       {/* Dashboard Content */}
-      <div className="p-8 space-y-8">
+      <div className="flex-1 overflow-auto">
+        <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 lg:space-y-8">
         {/* Stats Cards */}
         <StatsCards />
 
         {/* Quick Actions */}
-        <div className="flex justify-center">
-          <Button onClick={() => setShowQuickAdd(true)} size="lg" className="px-8 py-3">
-            <Plus className="mr-2 h-5 w-5" />
-            Quick Add Task
-          </Button>
-        </div>
-
-        {/* Smart Upload Section */}
-        <div className="mb-8">
-          <SmartUpload user={user} />
-        </div>
-
-        {/* Weekly Planner */}
-        <div className="mb-8">
-          <WeeklyPlannerWidget />
-        </div>
-
-        {/* Main Dashboard Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Calendar */}
-          <div className="lg:col-span-2">
-            <CalendarWidget />
+          <div className="flex justify-center">
+            <Button onClick={() => setShowQuickAdd(true)} size="lg" className="px-4 sm:px-8 py-2 sm:py-3 text-sm sm:text-base">
+              <Plus className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
+              <span className="hidden sm:inline">Quick Add Task</span>
+              <span className="sm:hidden">Add Task</span>
+            </Button>
           </div>
 
-          {/* Sidebar Widgets */}
-          <div className="space-y-6">
-            <AchievementsWidget />
+          {/* Smart Upload Section */}
+          <div>
+            <SmartUpload user={user} />
           </div>
-        </div>
+
+          {/* Weekly Planner */}
+          <div>
+            <WeeklyPlannerWidget />
+          </div>
+
+          {/* Main Dashboard Grid */}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
+            {/* Calendar */}
+            <div className="xl:col-span-2">
+              <CalendarWidget />
+            </div>
+
+            {/* Sidebar Widgets */}
+            <div className="space-y-4 sm:space-y-6">
+              <AchievementsWidget />
+            </div>
+          </div>
 
         {/* Progress Overview */}
-        <ProgressOverview />
+          <ProgressOverview />
+        </div>
       </div>
 
       {/* Quick Add Task Modal */}
@@ -126,6 +128,6 @@ export default function Dashboard() {
         open={showSetupForm}
         onOpenChange={setShowSetupForm}
       />
-    </>
+    </div>
   );
 }

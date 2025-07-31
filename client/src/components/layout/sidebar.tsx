@@ -30,7 +30,7 @@ const navigation = [
 export default function Sidebar() {
   const [location] = useLocation();
   const { logout } = useAuth();
-  
+
   const { data: user } = useQuery<User>({
     queryKey: ["/api/user"],
   });
@@ -65,7 +65,7 @@ export default function Sidebar() {
             <p className="text-sm text-gray-500">Level {user?.level || 1} Scholar</p>
           </div>
         </div>
-        
+
         {/* XP Progress Bar */}
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
@@ -88,7 +88,7 @@ export default function Sidebar() {
         {navigation.map((item) => {
           const isActive = location === item.href;
           const Icon = item.icon;
-          
+
           return (
             <Link 
               key={item.name} 
@@ -115,7 +115,7 @@ export default function Sidebar() {
           <Settings size={18} />
           <span>Settings</span>
         </Link>
-        
+
         <Button
           variant="ghost"
           className="w-full justify-start px-4 py-3 text-gray-700 hover:bg-gray-100"
