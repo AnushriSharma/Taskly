@@ -5,13 +5,14 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { CalendarDays, ArrowRight, Clock, Target } from "lucide-react";
+import { CalendarDays, ArrowRight, Clock, Target, Edit, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { Task } from "@shared/schema";
 import { formatTime, getPriorityColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
+import EditTask from "@/components/modals/edit-task";
 
 // Helper function to get start of current week (Monday)
 const getStartOfWeek = (date: Date): Date => {
@@ -31,6 +32,7 @@ const getEndOfWeek = (date: Date): Date => {
 };
 
 export default function WeeklyPlannerWidget() {
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -80,6 +82,31 @@ export default function WeeklyPlannerWidget() {
       toast({
         title: "Error",
         description: "Failed to update task. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      const response = await apiRequest("DELETE", `/api/tasks/${taskId}`);
+      if (!response.ok) {
+        throw new Error("Failed to delete task");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Task deleted",
+        description: "The task has been removed successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete task. Please try again.",
         variant: "destructive",
       });
     },
@@ -202,6 +229,26 @@ export default function WeeklyPlannerWidget() {
                     <span>+{task.xpReward} XP</span>
                   </div>
                 </div>
+                
+                <div className="flex items-center space-x-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditingTask(task)}
+                    className="h-8 w-8 p-0"
+                  >
+                    <Edit className="h-3 w-3" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => deleteTaskMutation.mutate(task.id)}
+                    disabled={deleteTaskMutation.isPending}
+                    className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
@@ -247,6 +294,12 @@ export default function WeeklyPlannerWidget() {
           </div>
         )}
       </CardContent>
+      
+      <EditTask
+        task={editingTask}
+        open={!!editingTask}
+        onOpenChange={(open) => !open && setEditingTask(null)}
+      />
     </Card>
   );
 }

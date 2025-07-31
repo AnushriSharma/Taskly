@@ -4,12 +4,14 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ChevronLeft, ChevronRight, Clock, Target, CalendarDays } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Target, CalendarDays, Edit, Trash2 } from "lucide-react";
 import { Task } from "@shared/schema";
 import { formatDateTime, getPriorityColor, cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useState, useMemo } from "react";
 import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
+import EditTask from "@/components/modals/edit-task";
+import { useToast } from "@/hooks/use-toast";
 
 // Helper functions for week calculations
 const getStartOfWeek = (date: Date): Date => {
@@ -31,7 +33,9 @@ const getEndOfWeek = (date: Date): Date => {
 
 export default function CalendarWidget() {
   const [currentWeek, setCurrentWeek] = useState(new Date());
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: tasks, isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
@@ -45,6 +49,31 @@ export default function CalendarWidget() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    },
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      const response = await apiRequest("DELETE", `/api/tasks/${taskId}`);
+      if (!response.ok) {
+        throw new Error("Failed to delete task");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Task deleted",
+        description: "The task has been removed successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete task. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -235,6 +264,26 @@ export default function CalendarWidget() {
                                 </span>
                               </div>
                             </div>
+                            
+                            <div className="flex items-center space-x-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setEditingTask(task)}
+                                className="h-6 w-6 p-0"
+                              >
+                                <Edit className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => deleteTaskMutation.mutate(task.id)}
+                                disabled={deleteTaskMutation.isPending}
+                                className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -280,6 +329,12 @@ export default function CalendarWidget() {
           })}
         </div>
       </CardContent>
+      
+      <EditTask
+        task={editingTask}
+        open={!!editingTask}
+        onOpenChange={(open) => !open && setEditingTask(null)}
+      />
     </Card>
   );
 }
