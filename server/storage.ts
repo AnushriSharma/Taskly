@@ -352,6 +352,17 @@ export class MemStorage implements IStorage {
     return Array.from(this.achievements.values()).filter(achievement => achievement.userId === userId);
   }
 
+  async createAchievement(achievement: InsertAchievement): Promise<Achievement> {
+    const id = `achievement-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    const newAchievement: Achievement = {
+      id,
+      ...achievement,
+      unlockedAt: new Date(),
+    };
+    this.achievements.set(id, newAchievement);
+    return newAchievement;
+  }
+
   async createAchievement(insertAchievement: InsertAchievement): Promise<Achievement> {
     const id = randomUUID();
     const achievement: Achievement = { 
