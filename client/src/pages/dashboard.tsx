@@ -87,16 +87,16 @@ export default function Dashboard() {
 
         
 
-          {/* Today's Plan and Weekly Planner Side by Side */}
+          {/* Today's Tasks and Weekly Tasks Side by Side */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
-            {/* Today's Plan (Calendar Widget) */}
-            <div>
-              <CalendarWidget />
-            </div>
-
-            {/* Weekly Planner */}
+            {/* Today's Tasks - Left Side */}
             <div>
               <WeeklyPlannerWidget />
+            </div>
+
+            {/* Weekly Tasks - Right Side */}
+            <div>
+              <CalendarWidget />
             </div>
           </div>
 
