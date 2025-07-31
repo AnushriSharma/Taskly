@@ -3,8 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Bell, Plus } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { useQuery } from "@tanstack/react-query";
-import { Stats } from "@shared/schema";
+
 import { Notifications } from "@/components/ui/notifications";
 import { useNotifications } from "@/hooks/use-notifications";
 import { CloudUpload } from "lucide-react";
@@ -147,12 +146,10 @@ export default function Dashboard() {
         onOpenChange={setShowSetupForm}
       />
         <Notifications
-            open={showNotifications}
-            onOpenChange={setShowNotifications}
             notifications={notifications}
-            markAsRead={markAsRead}
-            markAllAsRead={markAllAsRead}
-            deleteNotification={deleteNotification}
+            onMarkAsRead={markAsRead}
+            onMarkAllAsRead={markAllAsRead}
+            onDelete={deleteNotification}
         />
     </div>
   );
