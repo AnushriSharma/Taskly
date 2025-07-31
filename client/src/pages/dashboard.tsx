@@ -80,8 +80,8 @@ export default function Dashboard() {
       </header>
 
       {/* Dashboard Content */}
-      <div className="flex-1 overflow-auto">
-        <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 lg:space-y-8">
+      <div className="flex-1 overflow-y-auto">
+        <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 lg:space-y-8 min-h-full"></div>
         {/* Stats Cards */}
         <StatsCards />
 
@@ -103,12 +103,12 @@ export default function Dashboard() {
           {/* Enhanced Action Buttons - Half Screen Each */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             {/* Upload Syllabus - Half Screen */}
-            <div className="h-full">
+            <div>
               <QuickUpload />
             </div>
 
             {/* Quick Add Task Form - Half Screen */}
-            <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm h-full">
+            <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"></div>
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Create New Task</h3>
               <QuickAddTaskForm />
             </div>
