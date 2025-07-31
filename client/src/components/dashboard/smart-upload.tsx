@@ -5,10 +5,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { CloudUpload, Upload, CheckCircle } from "lucide-react";
 import QuickUpload from "./quick-upload";
-import type { User, Syllabus } from "@shared/schema";
+import type { Syllabus } from "@shared/schema";
+
+interface AuthUser {
+  id: string;
+  username: string;
+  email: string;
+  name: string;
+  major: string | null;
+  courseCount: number | null;
+  level: number;
+  xp: number;
+  studyStreak: number;
+  darkMode: boolean;
+}
 
 interface SmartUploadProps {
-  user: User | undefined;
+  user: AuthUser | undefined;
 }
 
 export default function SmartUpload({ user }: SmartUploadProps) {

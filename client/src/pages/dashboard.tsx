@@ -13,6 +13,15 @@ import QuickAddTask from "@/components/modals/quick-add-task";
 import WelcomeTour from "@/components/onboarding/welcome-tour";
 import SetupForm from "@/components/onboarding/setup-form";
 import { useAuth } from "@/lib/auth";
+import type { User } from "@shared/schema";
+
+interface StatsData {
+  todaysPendingTasks: number;
+  weeklyPendingTasks: number;
+  weeklyXP: number;
+  studyStreak: number;
+  dueToday: number;
+}
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -39,11 +48,12 @@ export default function Dashboard() {
     }
   };
 
-  const { data: stats } = useQuery({
+  const { data: stats } = useQuery<StatsData>({
     queryKey: ["/api/stats"],
   });
 
-  <div className="flex flex-col h-full overflow-hidden">
+  return (
+    <div className="flex flex-col h-full overflow-hidden">
       {/* Top Header */}
       <header className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-4 flex-shrink-0">
         <div className="flex items-center justify-between">
@@ -58,9 +68,9 @@ export default function Dashboard() {
             <div className="relative">
               <Button variant="ghost" size="icon">
                 <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
-                {stats?.dueToday > 0 && (
+                {(stats?.dueToday ?? 0) > 0 && (
                   <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-4 w-4 sm:h-5 sm:w-5 flex items-center justify-center text-[10px] sm:text-xs">
-                    {stats.dueToday}
+                    {stats?.dueToday ?? 0}
                   </span>
                 )}
               </Button>
@@ -86,7 +96,7 @@ export default function Dashboard() {
 
           {/* Smart Upload Section */}
           <div>
-            <SmartUpload user={user} />
+            <SmartUpload user={user ?? undefined} />
           </div>
 
           {/* Weekly Planner */}

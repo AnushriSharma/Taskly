@@ -7,6 +7,7 @@ interface User {
   email: string;
   name: string;
   major: string | null;
+  courseCount: number | null;
   level: number;
   xp: number;
   studyStreak: number;
