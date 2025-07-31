@@ -196,6 +196,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/user", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const updates = req.body;
+      console.log("Updating user profile:", req.userId, updates);
+      
+      const updatedUser = await storage.updateUser(req.userId!, updates);
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Don't send password to frontend
+      const { password, ...userWithoutPassword } = updatedUser;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Failed to update user profile:", error);
+      res.status(500).json({ message: "Failed to update user profile" });
+    }
+  });
+
   app.patch("/api/user/xp", authenticateToken, async (req: AuthRequest, res) => {
     try {
       const { xp } = req.body;
