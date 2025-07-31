@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Plus, Bell } from "lucide-react";
+import { Plus, Bell, CloudUpload } from "lucide-react";
 import StatsCards from "@/components/dashboard/stats-cards";
 import WeeklyPlannerWidget from "@/components/dashboard/weekly-planner-widget";
 import QuickUpload from "@/components/dashboard/quick-upload";
@@ -85,11 +85,21 @@ export default function Dashboard() {
         <StatsCards />
 
         {/* Quick Actions */}
-          <div className="flex justify-center">
+          <div className="flex justify-center gap-4">
             <Button onClick={() => setShowQuickAdd(true)} size="lg" className="px-4 sm:px-8 py-2 sm:py-3 text-sm sm:text-base">
               <Plus className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
               <span className="hidden sm:inline">Quick Add Task</span>
               <span className="sm:hidden">Add Task</span>
+            </Button>
+            <Button 
+              onClick={() => document.querySelector('#upload-area')?.scrollIntoView({ behavior: 'smooth' })}
+              variant="outline" 
+              size="lg" 
+              className="px-4 sm:px-8 py-2 sm:py-3 text-sm sm:text-base"
+            >
+              <CloudUpload className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
+              <span className="hidden sm:inline">Upload Syllabus</span>
+              <span className="sm:hidden">Upload</span>
             </Button>
           </div>
 
@@ -107,7 +117,7 @@ export default function Dashboard() {
           </div>
 
           {/* Upload Section */}
-          <div>
+          <div id="upload-area">
             <QuickUpload />
           </div>
 
