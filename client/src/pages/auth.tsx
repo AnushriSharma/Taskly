@@ -93,6 +93,9 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
         title: "Account created!",
         description: "Welcome to Taskly! Your account has been created successfully.",
       });
+      // Clear any existing onboarding flags for new users
+      localStorage.removeItem("taskly_tour_completed");
+      localStorage.removeItem("taskly_setup_completed");
       onAuthSuccess(data.user, data.token);
     },
     onError: (error: any) => {

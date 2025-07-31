@@ -13,22 +13,22 @@ interface WelcomeTourProps {
 const tourSteps = [
   {
     title: "Welcome to Taskly!",
-    description: "Your academic task management system that helps you stay organized and motivated.",
+    description: "Your complete academic task management system designed to help students stay organized, motivated, and successful.",
     icon: <BookOpen className="h-12 w-12 text-primary" />,
   },
   {
-    title: "Create & Manage Tasks",
-    description: "Add assignments, set due dates, and track your progress with our intuitive task system.",
+    title: "Smart Task Management",
+    description: "Create assignments, set due dates, track progress, and get intelligent recommendations for when to start working.",
     icon: <Calendar className="h-12 w-12 text-primary" />,
   },
   {
-    title: "Upload Syllabi",
-    description: "Upload your course syllabi and let AI automatically extract assignments for you.",
+    title: "AI-Powered Syllabus Upload",
+    description: "Upload your course syllabi and our AI will automatically extract all assignments, due dates, and create your tasks instantly.",
     icon: <Upload className="h-12 w-12 text-primary" />,
   },
   {
-    title: "Earn XP & Achievements",
-    description: "Complete tasks to earn XP, level up, and unlock achievements as you progress.",
+    title: "Gamified Learning Experience",
+    description: "Earn XP for completing tasks, level up your academic profile, and unlock achievements to stay motivated throughout your studies.",
     icon: <Trophy className="h-12 w-12 text-primary" />,
   },
 ];

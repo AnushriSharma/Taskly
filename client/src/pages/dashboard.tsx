@@ -41,10 +41,11 @@ export default function Dashboard() {
     const tourCompleted = localStorage.getItem("taskly_tour_completed");
     const setupCompleted = localStorage.getItem("taskly_setup_completed");
 
-    if (!tourCompleted) {
-      setShowWelcomeTour(true);
+    if (!tourCompleted && user) {
+      // Small delay to ensure the user sees the dashboard first
+      setTimeout(() => setShowWelcomeTour(true), 500);
     } else if (!setupCompleted && user) {
-      setShowSetupForm(true);
+      setTimeout(() => setShowSetupForm(true), 500);
     }
   }, [user]);
 

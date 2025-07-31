@@ -67,13 +67,13 @@ export default function SetupForm({ open, onOpenChange }: SetupFormProps) {
         
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Label htmlFor="major">Major</Label>
+            <Label htmlFor="major">Major/Field of Study</Label>
             <Select
               value={formData.major}
               onValueChange={(major) => setFormData({ ...formData, major })}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select your major..." />
+                <SelectValue placeholder="Select your major or field of study..." />
               </SelectTrigger>
               <SelectContent>
                 {majors.map((major) => (
@@ -86,33 +86,33 @@ export default function SetupForm({ open, onOpenChange }: SetupFormProps) {
           </div>
 
           <div>
-            <Label htmlFor="currentSemester">Current Semester/Year</Label>
+            <Label htmlFor="currentSemester">Current Academic Period</Label>
             <Input
               id="currentSemester"
-              placeholder="e.g., Fall 2024, Year 2"
+              placeholder="e.g., Fall 2024, Spring 2025, Year 2"
               value={formData.currentSemester}
               onChange={(e) => setFormData({ ...formData, currentSemester: e.target.value })}
             />
           </div>
 
           <div>
-            <Label htmlFor="courseCount">How many courses are you taking this semester?</Label>
+            <Label htmlFor="courseCount">Number of Courses This Term</Label>
             <Input
               id="courseCount"
               type="number"
               min="1"
               max="20"
-              placeholder="e.g., 4"
+              placeholder="How many courses are you taking? (e.g., 4)"
               value={formData.courseCount}
               onChange={(e) => setFormData({ ...formData, courseCount: e.target.value })}
             />
           </div>
 
           <div>
-            <Label htmlFor="studyGoals">Study Goals (Optional)</Label>
+            <Label htmlFor="studyGoals">Academic Goals (Optional)</Label>
             <Input
               id="studyGoals"
-              placeholder="e.g., Graduate with honors, Maintain 3.5 GPA"
+              placeholder="e.g., Graduate with honors, Maintain 3.5+ GPA, Pass all courses"
               value={formData.studyGoals}
               onChange={(e) => setFormData({ ...formData, studyGoals: e.target.value })}
             />
