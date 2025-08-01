@@ -14,11 +14,11 @@ export async function apiRequest(
 ): Promise<Response> {
   const token = localStorage.getItem("taskly_token");
   const headers: HeadersInit = data ? { "Content-Type": "application/json" } : {};
-  
+
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  
+
   const res = await fetch(url, {
     method,
     headers,
@@ -45,11 +45,11 @@ export const getQueryFn: <T>(options: {
   async ({ queryKey }) => {
     const token = localStorage.getItem("taskly_token");
     const headers: HeadersInit = {};
-    
+
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
-    
+
     const res = await fetch(queryKey.join("/") as string, {
       headers,
       credentials: "include",

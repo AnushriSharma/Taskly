@@ -1,8 +1,16 @@
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { Notification } from '@/components/ui/notifications'
 import { apiRequest } from '@/lib/queryClient'
+
+export interface Notification {
+  id: string
+  title: string
+  message: string
+  type: 'warning' | 'info' | 'error' | 'success'
+  timestamp: Date
+  read: boolean
+}
 
 export function useNotifications() {
   const [localNotifications, setLocalNotifications] = useState<Notification[]>([])
@@ -23,17 +31,13 @@ export function useNotifications() {
       id: Math.random().toString(36).substr(2, 9),
       timestamp: new Date()
     }
-    setNotifications(prev => [newNotification, ...prev])
+    setLocalNotifications(prev => [newNotification, ...prev])
   }, [])
 
   const markAsRead = useCallback((id: string) => {
-    // Mark API notifications as read
     setLocalNotifications(prev => 
       prev.map(n => n.id === id ? { ...n, read: true } : n)
     )
-    
-    // For API notifications, we'll just mark them locally for now
-    // In a full implementation, you'd want to persist this to the backend
   }, [])
 
   const markAllAsRead = useCallback(() => {
