@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Plus, Edit3, Trash2, Target, Clock, BookOpen, CheckCircle, Circle, Play } from "lucide-react";
 import { Task } from "@shared/schema";
-import { formatTime, getPriorityColor, cn } from "@/lib/utils";
+import { formatTime, getPriorityColor, getPriorityBackgroundColor, cn, getTaskTypeAndColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
@@ -183,19 +183,31 @@ export default function UnifiedCalendar() {
       }
     });
 
-    // Add scheduled work sessions for the week
+    // Add scheduled work sessions for the week (excluding tasks already due and parent tasks with subtasks)
     const dueTaskIds = new Set();
+    const parentTasksWithSubtasks = new Set();
+    
+    // Identify tasks that are due this week
     Object.values(plan).forEach(dayItems => {
       dayItems.forEach(item => {
         if (item.task) dueTaskIds.add(item.task.id);
       });
+    });
+    
+    // Identify parent tasks that have subtasks
+    allTasks.forEach(task => {
+      if (task.parentTaskId) {
+        parentTasksWithSubtasks.add(task.parentTaskId);
+      }
     });
 
     Object.entries(taskSchedule).forEach(([dateKey, sessionItems]) => {
       const date = new Date(dateKey + 'T00:00:00');
       if (date >= weekStart && date <= weekEnd && plan[dateKey]) {
         sessionItems.forEach((sessionItem, index) => {
-          if (!dueTaskIds.has(sessionItem.taskId)) {
+          // Only add sessions for tasks that aren't already due this week 
+          // AND don't have active subtasks
+          if (!dueTaskIds.has(sessionItem.taskId) && !parentTasksWithSubtasks.has(sessionItem.taskId)) {
             plan[dateKey].push({
               id: `${sessionItem.taskId}-${dateKey}-${index}`,
               type: 'session',
@@ -212,7 +224,7 @@ export default function UnifiedCalendar() {
       }
     });
 
-    // Sort items within each day
+    // Sort items within each day by completion status, then by priority
     Object.keys(plan).forEach(dayKey => {
       plan[dayKey].sort((a, b) => {
         if (a.isCompleted && !b.isCompleted) return 1;
@@ -322,7 +334,8 @@ export default function UnifiedCalendar() {
 
   const getItemIcon = (item: any) => {
     if (item.type === 'task') {
-      return <Target className="h-3 w-3 text-red-600" />;
+      const taskInfo = getTaskTypeAndColor(item.title);
+      return <Target className={`h-3 w-3 ${taskInfo.icon}`} />;
     }
 
     switch (item.sessionType) {
@@ -335,7 +348,8 @@ export default function UnifiedCalendar() {
 
   const getItemBadgeColor = (item: any) => {
     if (item.type === 'task') {
-      return 'bg-red-100 text-red-800 border-red-200';
+      const taskInfo = getTaskTypeAndColor(item.title);
+      return taskInfo.color;
     }
 
     if (item.sessionType === 'start' && startedSessions.has(item.id)) {
@@ -352,7 +366,8 @@ export default function UnifiedCalendar() {
 
   const getItemBadgeText = (item: any) => {
     if (item.type === 'task') {
-      return 'ASSIGNMENT';
+      const taskInfo = getTaskTypeAndColor(item.title);
+      return taskInfo.type;
     }
 
     if (item.sessionType === 'start' && startedSessions.has(item.id)) {
@@ -569,22 +584,19 @@ export default function UnifiedCalendar() {
                   return (
                     <div key={dayKey} className="space-y-3">
                       <div className={cn(
-                        "flex items-center space-x-2 px-3 py-2 rounded-lg",
+                        "flex items-center space-x-2 px-2 py-1 rounded",
                         todayCheck ? "bg-primary/10" : "bg-gray-50"
                       )}>
                         <h4 className={cn(
                           "text-sm font-semibold",
                           todayCheck ? "text-primary" : "text-gray-700"
                         )}>
-                          {dayName} {dayDate}
+                          {dayName.slice(0, 3)} {dayDate}
                         </h4>
                         {todayCheck && <Badge className="text-xs bg-primary text-white">Today</Badge>}
-                        <span className="text-xs text-gray-500 ml-auto">
-                          {dayItems.filter(item => isItemCompleted(item)).length}/{dayItems.length} completed
-                        </span>
                       </div>
 
-                      <div className="space-y-2 pl-3">
+                      <div className="space-y-2 pl-2">
                         {dayItems.map(item => {
                           const completed = isItemCompleted(item);
                           const started = startedSessions.has(item.id);
@@ -593,16 +605,16 @@ export default function UnifiedCalendar() {
                           return (
                             <div
                               key={item.id}
-                              className={`flex items-center space-x-3 p-3 rounded-lg border transition-all ${
+                              className={`flex items-center space-x-3 p-2 rounded-lg border transition-all ${
                                 completed 
                                   ? 'bg-gray-50 border-gray-200' 
                                   : started
                                   ? 'bg-blue-50 border-blue-200'
                                   : isOverdue
                                   ? 'bg-red-50 border-red-200'
-                                  : item.type === 'task'
-                                  ? 'bg-red-50 border-red-200'
-                                  : 'bg-blue-50 border-blue-200'
+                                  : item.type === 'task' && item.priority
+                                  ? getPriorityBackgroundColor(item.priority)
+                                  : 'bg-gray-50 border-gray-200'
                               }`}
                             >
                               {item.type === 'session' && item.sessionType === 'start' && !completed && !started ? (
