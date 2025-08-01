@@ -393,6 +393,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Subtask routes
+  app.get("/api/tasks/:id/subtasks", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const { id } = req.params;
+      const subtasks = await storage.getSubtasks(id);
+      res.json(subtasks);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch subtasks" });
+    }
+  });
+
+  app.post("/api/tasks/:id/subtasks", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const { id } = req.params;
+      const subtaskData = insertTaskSchema.parse({
+        ...req.body,
+        userId: req.userId!,
+        parentTaskId: id,
+        dueDate: new Date(req.body.dueDate),
+      });
+
+      const subtask = await storage.createTask(subtaskData);
+      res.status(201).json(subtask);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create subtask" });
+    }
+  });
+
+  app.get("/api/tasks/:id/with-subtasks", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const { id } = req.params;
+      const taskWithSubtasks = await storage.getTaskWithSubtasks(id);
+      if (!taskWithSubtasks) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      res.json(taskWithSubtasks);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch task with subtasks" });
+    }
+  });
+
   // Achievement routes (protected)
   app.get("/api/achievements", authenticateToken, async (req: AuthRequest, res) => {
     try {

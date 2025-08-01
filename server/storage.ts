@@ -16,7 +16,7 @@ import {
   syllabi
 } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 
@@ -349,6 +349,27 @@ export class MemStorage implements IStorage {
     return this.tasks.delete(id);
   }
 
+    // Task methods
+  async getTaskWithSubtasks(taskId: string): Promise<Task & { subtasks: Task[] } | null> {
+    const task = Array.from(this.tasks.values()).find(task => task.id === taskId);
+    if (!task) return null;
+
+    const subtasks = Array.from(this.tasks.values()).filter(subtask => subtask.parentTaskId === taskId);
+
+    return {
+      ...task,
+      subtasks
+    };
+  }
+
+  async getParentTasks(userId: string): Promise<Task[]> {
+    return Array.from(this.tasks.values()).filter(task => task.userId === userId && !task.parentTaskId);
+  }
+
+  async getSubtasks(parentTaskId: string): Promise<Task[]> {
+    return Array.from(this.tasks.values()).filter(task => task.parentTaskId === parentTaskId);
+  }
+
   // Achievement methods
   async getAchievementsByUserId(userId: string): Promise<Achievement[]> {
     return Array.from(this.achievements.values()).filter(achievement => achievement.userId === userId);
@@ -491,6 +512,27 @@ export class DatabaseStorage implements IStorage {
     return (result.rowCount || 0) > 0;
   }
 
+  async getTaskWithSubtasks(taskId: string): Promise<Task & { subtasks: Task[] } | null> {
+    const task = await db.select().from(tasks).where(eq(tasks.id, taskId)).limit(1);
+    if (!task[0]) return null;
+
+    const subtasks = await db.select().from(tasks).where(eq(tasks.parentTaskId, taskId));
+
+    return {
+      ...task[0],
+      subtasks
+    };
+  }
+
+  async getParentTasks(userId: string): Promise<Task[]> {
+    return await db.select().from(tasks)
+      .where(and(eq(tasks.userId, userId), isNull(tasks.parentTaskId)));
+  }
+
+  async getSubtasks(parentTaskId: string): Promise<Task[]> {
+    return await db.select().from(tasks).where(eq(tasks.parentTaskId, parentTaskId));
+  }
+
   // Achievement methods
   async getAchievementsByUserId(userId: string): Promise<Achievement[]> {
     return await db.select().from(achievements).where(eq(achievements.userId, userId));
@@ -521,7 +563,7 @@ export class DatabaseStorage implements IStorage {
     const [syllabus] = await db.select().from(syllabi).where(eq(syllabi.id, id));
     return syllabus || undefined;
   }
-  
+
 }
 
 export const storage = new DatabaseStorage();
