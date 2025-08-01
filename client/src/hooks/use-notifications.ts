@@ -1,7 +1,5 @@
 
 import { useState, useCallback } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { apiRequest } from '@/lib/queryClient'
 
 export interface Notification {
   id: string
@@ -15,15 +13,8 @@ export interface Notification {
 export function useNotifications() {
   const [localNotifications, setLocalNotifications] = useState<Notification[]>([])
 
-  // Fetch notifications from API
-  const { data: apiNotifications = [], refetch } = useQuery({
-    queryKey: ['/api/notifications'],
-    queryFn: () => apiRequest('/api/notifications'),
-    refetchInterval: 60000, // Refetch every minute
-  })
-
-  // Combine API notifications with local ones
-  const notifications = [...apiNotifications, ...localNotifications]
+  // For now, we'll only use local notifications until we implement the API endpoint
+  const notifications = localNotifications
 
   const addNotification = useCallback((notification: Omit<Notification, 'id' | 'timestamp'>) => {
     const newNotification: Notification = {
@@ -52,8 +43,8 @@ export function useNotifications() {
 
   // Refresh notifications when needed
   const refreshNotifications = useCallback(() => {
-    refetch()
-  }, [refetch])
+    // No-op for now since we're not using API
+  }, [])
 
   return {
     notifications,
