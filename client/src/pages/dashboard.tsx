@@ -10,7 +10,6 @@ import { CloudUpload } from "lucide-react";
 import StatsCards from "@/components/dashboard/stats-cards";
 import WeeklyPlannerWidget from "@/components/dashboard/weekly-planner-widget";
 import QuickUpload from "@/components/dashboard/quick-upload";
-import CalendarWidget from "@/components/dashboard/calendar-widget";
 import AchievementsWidget from "@/components/dashboard/achievements-widget";
 import ProgressOverview from "@/components/dashboard/progress-overview";
 import QuickAddTask from "@/components/modals/quick-add-task";
@@ -93,17 +92,9 @@ export default function Dashboard() {
           {/* Stats Cards */}
           <StatsCards />
 
-          {/* Today's Tasks and Weekly Tasks Side by Side */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
-            {/* Today's Tasks - Left Side */}
-            <div>
-              <WeeklyPlannerWidget />
-            </div>
-
-            {/* Weekly Tasks - Right Side */}
-            <div>
-              <CalendarWidget />
-            </div>
+          {/* Weekly Task Manager - Full Width */}
+          <div>
+            <WeeklyPlannerWidget />
           </div>
 
           {/* Enhanced Action Buttons - Half Screen Each */}
