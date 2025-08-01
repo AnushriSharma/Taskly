@@ -74,9 +74,36 @@ export class NotificationService {
    * Update notifications when a task is modified
    */
   async updateNotificationsForTask(task: Task): Promise<void> {
-    // For now, we'll delete existing notifications and recreate them
-    // In a production system, you'd want to be more selective
+    // Delete existing notifications for this task first
+    await storage.deleteNotificationsByTaskId(task.id);
+    // Then create new ones
     await this.scheduleNotificationsForTask(task);
+  }
+
+  /**
+   * Delete all notifications for a task (when task is deleted)
+   */
+  async deleteNotificationsForTask(taskId: string): Promise<void> {
+    await storage.deleteNotificationsByTaskId(taskId);
+  }
+
+  /**
+   * Clean up notifications for tasks that no longer exist
+   */
+  async cleanupOrphanedNotifications(): Promise<void> {
+    // Get all tasks
+    const allTasks = await storage.getAllTasks();
+    const taskIds = new Set(allTasks.map(task => task.id));
+    
+    // Get all notifications
+    const allNotifications = await storage.getAllNotifications();
+    
+    // Delete notifications for tasks that no longer exist
+    for (const notification of allNotifications) {
+      if (notification.taskId && !taskIds.has(notification.taskId)) {
+        await storage.deleteNotification(notification.id);
+      }
+    }
   }
 
   /**

@@ -62,6 +62,10 @@ export interface IStorage {
   markNotificationAsRead(id: string): Promise<boolean>;
   markNotificationAsSent(id: string): Promise<boolean>;
   getPendingNotifications(): Promise<Notification[]>;
+  deleteNotificationsByTaskId(taskId: string): Promise<boolean>;
+  deleteNotification(id: string): Promise<boolean>;
+  getAllNotifications(): Promise<Notification[]>;
+  getAllTasks(): Promise<Task[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -81,6 +85,7 @@ export class MemStorage implements IStorage {
     const newNotification: Notification = {
       id: randomUUID(),
       ...notification,
+      isRead: notification.isRead ?? false,
       createdAt: new Date(),
       sentAt: null,
     };
@@ -111,6 +116,26 @@ export class MemStorage implements IStorage {
     return Array.from(this.notifications.values()).filter(
       n => !n.sentAt && n.scheduledFor <= now
     );
+  }
+
+  async deleteNotificationsByTaskId(taskId: string): Promise<boolean> {
+    const toDelete = Array.from(this.notifications.values()).filter(n => n.taskId === taskId);
+    for (const notification of toDelete) {
+      this.notifications.delete(notification.id);
+    }
+    return toDelete.length > 0;
+  }
+
+  async deleteNotification(id: string): Promise<boolean> {
+    return this.notifications.delete(id);
+  }
+
+  async getAllNotifications(): Promise<Notification[]> {
+    return Array.from(this.notifications.values());
+  }
+
+  async getAllTasks(): Promise<Task[]> {
+    return Array.from(this.tasks.values());
   }
 
   constructor() {
@@ -741,6 +766,24 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(notifications)
       .where(isNull(notifications.sentAt));
+  }
+
+  async deleteNotificationsByTaskId(taskId: string): Promise<boolean> {
+    const result = await db.delete(notifications).where(eq(notifications.taskId, taskId));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async deleteNotification(id: string): Promise<boolean> {
+    const result = await db.delete(notifications).where(eq(notifications.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getAllNotifications(): Promise<Notification[]> {
+    return await db.select().from(notifications);
+  }
+
+  async getAllTasks(): Promise<Task[]> {
+    return await db.select().from(tasks);
   }
 
   // Get all users (for notification service)

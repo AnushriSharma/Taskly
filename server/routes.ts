@@ -402,6 +402,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/tasks/:id", authenticateToken, async (req: AuthRequest, res) => {
     try {
       const { id } = req.params;
+      
+      // Clean up notifications first
+      try {
+        await notificationService.deleteNotificationsForTask(id);
+        console.log("Notifications cleaned up for deleted task:", id);
+      } catch (error) {
+        console.error("Failed to clean up notifications:", error);
+      }
+      
       const success = await storage.deleteTask(id);
       if (!success) {
         return res.status(404).json({ message: "Task not found" });
@@ -475,6 +484,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Pending notifications processed" });
     } catch (error) {
       res.status(500).json({ message: "Failed to process notifications" });
+    }
+  });
+
+  // Clean up orphaned notifications endpoint (for testing)
+  app.post("/api/notifications/cleanup", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      await notificationService.cleanupOrphanedNotifications();
+      res.json({ message: "Orphaned notifications cleaned up" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to clean up notifications" });
     }
   });
 
@@ -673,27 +692,7 @@ Description: Comprehensive final examination covering all course material
     }
   });
 
-  // Notifications route (protected)
-  app.get("/api/notifications", authenticateToken, async (req: AuthRequest, res) => {
-    try {
-      const notifications = await notificationService.getNotificationsForUser(req.userId!);
-      
-      // Convert to format expected by frontend
-      const formattedNotifications = notifications.map(notification => ({
-        id: `${notification.taskId}-${Date.now()}`,
-        title: notification.title,
-        message: notification.message,
-        type: notification.type,
-        timestamp: new Date(),
-        read: false
-      }));
 
-      res.json(formattedNotifications);
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-      res.status(500).json({ message: "Failed to fetch notifications" });
-    }
-  });
 
   // Stats route for dashboard (protected)
   app.get('/api/stats', authenticateToken, async (req: AuthRequest, res) => {
