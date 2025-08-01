@@ -50,6 +50,19 @@ export function getPriorityColor(priority: string): string {
   }
 }
 
+export function getPriorityBackgroundColor(priority: string): string {
+  switch (priority) {
+    case "high":
+      return "bg-red-50 border-red-200";
+    case "medium":
+      return "bg-yellow-50 border-yellow-200";
+    case "low":
+      return "bg-green-50 border-green-200";
+    default:
+      return "bg-gray-50 border-gray-200";
+  }
+}
+
 export function getTaskStatusColor(status: string): string {
   switch (status) {
     case "completed":
