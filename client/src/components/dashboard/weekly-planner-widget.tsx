@@ -217,7 +217,7 @@ export default function WeeklyPlannerWidget() {
     
     // If it's a start session that has been started, show as work
     if (item.sessionType === 'start' && isItemStarted(item)) {
-      return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      return 'bg-blue-100 text-blue-800 border-blue-200';
     }
     
     switch (item.sessionType) {
@@ -351,7 +351,7 @@ export default function WeeklyPlannerWidget() {
                           completed 
                             ? 'bg-gray-50 border-gray-200' 
                             : started
-                            ? 'bg-yellow-50 border-yellow-200'
+                            ? 'bg-blue-50 border-blue-200'
                             : isOverdue
                             ? 'bg-red-50 border-red-200'
                             : item.type === 'task'
@@ -399,7 +399,7 @@ export default function WeeklyPlannerWidget() {
                             completed 
                               ? "text-gray-500 line-through" 
                               : started 
-                              ? "text-yellow-700" 
+                              ? "text-blue-700" 
                               : "text-gray-900"
                           }`}>
                             {item.title}
