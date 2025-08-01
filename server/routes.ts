@@ -6,6 +6,7 @@ import { authenticateToken, type AuthRequest } from "./middleware/auth";
 import { insertTaskSchema, insertCourseSchema, insertSyllabusSchema } from "@shared/schema";
 import multer from "multer";
 import { parseSyllabusWithAI, summarizeText } from "./openai";
+import { notificationService } from "./notification-service";
 
 // Configure multer for file uploads
 const upload = multer({ 
@@ -598,6 +599,28 @@ Description: Comprehensive final examination covering all course material
       res.json(syllabi);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch syllabi" });
+    }
+  });
+
+  // Notifications route (protected)
+  app.get("/api/notifications", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const notifications = await notificationService.getNotificationsForUser(req.userId!);
+      
+      // Convert to format expected by frontend
+      const formattedNotifications = notifications.map(notification => ({
+        id: `${notification.taskId}-${Date.now()}`,
+        title: notification.title,
+        message: notification.message,
+        type: notification.type,
+        timestamp: new Date(),
+        read: false
+      }));
+
+      res.json(formattedNotifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).json({ message: "Failed to fetch notifications" });
     }
   });
 

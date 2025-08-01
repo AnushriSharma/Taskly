@@ -453,6 +453,11 @@ export class MemStorage implements IStorage {
   async getSyllabus(id: string): Promise<Syllabus | undefined> {
     return this.syllabi.get(id);
   }
+
+  // Get all users (for notification service)
+  async getAllUsers(): Promise<User[]> {
+    return Array.from(this.users.values());
+  }
 }
 
 export class DatabaseStorage implements IStorage {
@@ -586,7 +591,12 @@ export class DatabaseStorage implements IStorage {
     const [syllabus] = await db.select().from(syllabi).where(eq(syllabi.id, id));
     return syllabus || undefined;
   }
-  
+
+  // Get all users (for notification service)
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users);
+  }
+
 }
 
 export const storage = new DatabaseStorage();

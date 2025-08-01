@@ -1,26 +1,21 @@
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import type { Notification } from '@/components/ui/notifications'
+import { apiRequest } from '@/lib/queryClient'
 
 export function useNotifications() {
-  const [notifications, setNotifications] = useState<Notification[]>([
-    {
-      id: '1',
-      title: 'Task Due Soon',
-      message: 'Algorithm Analysis Quiz is due in 2 hours',
-      type: 'warning',
-      timestamp: new Date(Date.now() - 30 * 60 * 1000), // 30 minutes ago
-      read: false
-    },
-    {
-      id: '2',
-      title: 'Assignment Completed',
-      message: 'Research Paper Draft has been marked as complete',
-      type: 'success',
-      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-      read: false
-    }
-  ])
+  const [localNotifications, setLocalNotifications] = useState<Notification[]>([])
+
+  // Fetch notifications from API
+  const { data: apiNotifications = [], refetch } = useQuery({
+    queryKey: ['/api/notifications'],
+    queryFn: () => apiRequest('/api/notifications'),
+    refetchInterval: 60000, // Refetch every minute
+  })
+
+  // Combine API notifications with local ones
+  const notifications = [...apiNotifications, ...localNotifications]
 
   const addNotification = useCallback((notification: Omit<Notification, 'id' | 'timestamp'>) => {
     const newNotification: Notification = {
@@ -32,26 +27,36 @@ export function useNotifications() {
   }, [])
 
   const markAsRead = useCallback((id: string) => {
-    setNotifications(prev => 
+    // Mark API notifications as read
+    setLocalNotifications(prev => 
       prev.map(n => n.id === id ? { ...n, read: true } : n)
     )
+    
+    // For API notifications, we'll just mark them locally for now
+    // In a full implementation, you'd want to persist this to the backend
   }, [])
 
   const markAllAsRead = useCallback(() => {
-    setNotifications(prev => 
+    setLocalNotifications(prev => 
       prev.map(n => ({ ...n, read: true }))
     )
   }, [])
 
   const deleteNotification = useCallback((id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id))
+    setLocalNotifications(prev => prev.filter(n => n.id !== id))
   }, [])
+
+  // Refresh notifications when needed
+  const refreshNotifications = useCallback(() => {
+    refetch()
+  }, [refetch])
 
   return {
     notifications,
     addNotification,
     markAsRead,
     markAllAsRead,
-    deleteNotification
+    deleteNotification,
+    refreshNotifications
   }
 }
