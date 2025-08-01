@@ -7,12 +7,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { CalendarDays, ArrowRight, Clock, Target, Edit3, Play, BookOpen, CheckCircle, Circle, Trash2, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Task } from "@shared/schema";
-import { formatTime, getPriorityColor, cn } from "@/lib/utils";
+import { formatTime, getPriorityColor, getPriorityBackgroundColor, cn, getTaskTypeAndColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
 import EditTask from "@/components/modals/edit-task";
 import QuickAddTask from "@/components/modals/quick-add-task";
+import { getTaskDisplayTitle, hasSubtasks, getParentTaskProgress } from "@/lib/task-utils";
 
 // Helper function to get start of current week (Monday)
 const getStartOfWeek = (date: Date): Date => {
@@ -100,34 +101,53 @@ export default function WeeklyPlanner() {
       if (taskDate >= weekStart && taskDate <= weekEnd) {
         const dayKey = taskDate.toISOString().split('T')[0];
         if (plan[dayKey]) {
+          // Check if this is a parent task with subtasks
+          let description = `Due: ${formatTime(task.dueDate)} • +${task.xpReward} XP`;
+          
+          if (hasSubtasks(task.id, allTasks || [])) {
+            const progress = getParentTaskProgress(task.id, allTasks || []);
+            description = `Due: ${formatTime(task.dueDate)} • ${progress.completed}/${progress.total} subtasks completed • +${task.xpReward} XP`;
+          }
+          
           plan[dayKey].push({
             id: task.id,
             type: 'task',
             task,
             dueDate: taskDate,
             priority: task.priority,
-            title: task.title,
-            description: `Due: ${formatTime(task.dueDate)} • +${task.xpReward} XP`,
+            title: getTaskDisplayTitle(task, allTasks || []),
+            description,
             isCompleted: task.status === 'completed'
           });
         }
       }
     });
 
-    // Add scheduled work sessions for the week (excluding tasks already due)
+    // Add scheduled work sessions for the week (excluding tasks already due and parent tasks with subtasks)
     const dueTaskIds = new Set();
+    const parentTasksWithSubtasks = new Set();
+    
+    // Identify tasks that are due this week
     Object.values(plan).forEach(dayItems => {
       dayItems.forEach(item => {
         if (item.task) dueTaskIds.add(item.task.id);
       });
+    });
+    
+    // Identify parent tasks that have subtasks
+    allTasks.forEach(task => {
+      if (task.parentTaskId) {
+        parentTasksWithSubtasks.add(task.parentTaskId);
+      }
     });
 
     Object.entries(taskSchedule).forEach(([dateKey, sessionItems]) => {
       const date = new Date(dateKey + 'T00:00:00');
       if (date >= weekStart && date <= weekEnd && plan[dateKey]) {
         sessionItems.forEach((sessionItem, index) => {
-          // Only add sessions for tasks that aren't already due this week
-          if (!dueTaskIds.has(sessionItem.taskId)) {
+          // Only add sessions for tasks that aren't already due this week 
+          // AND don't have active subtasks
+          if (!dueTaskIds.has(sessionItem.taskId) && !parentTasksWithSubtasks.has(sessionItem.taskId)) {
             plan[dateKey].push({
               id: `${sessionItem.taskId}-${dateKey}-${index}`,
               type: 'session',
@@ -217,7 +237,8 @@ export default function WeeklyPlanner() {
 
   const getItemIcon = (item: any) => {
     if (item.type === 'task') {
-      return <Target className="h-3 w-3 text-red-600" />;
+      const taskInfo = getTaskTypeAndColor(item.title);
+      return <Target className={`h-3 w-3 ${taskInfo.icon}`} />;
     }
 
     switch (item.sessionType) {
@@ -230,7 +251,8 @@ export default function WeeklyPlanner() {
 
   const getItemBadgeColor = (item: any) => {
     if (item.type === 'task') {
-      return 'bg-red-100 text-red-800 border-red-200';
+      const taskInfo = getTaskTypeAndColor(item.title);
+      return taskInfo.color;
     }
 
     // If it's a start session that has been started, show as work
@@ -248,7 +270,8 @@ export default function WeeklyPlanner() {
 
   const getItemBadgeText = (item: any) => {
     if (item.type === 'task') {
-      return 'ASSIGNMENT';
+      const taskInfo = getTaskTypeAndColor(item.title);
+      return taskInfo.type;
     }
 
     // If it's a start session that has been started, show as WORKING
@@ -456,6 +479,7 @@ export default function WeeklyPlanner() {
                           <p className="text-xs text-gray-500 mt-1">
                             {item.description}
                           </p>
+
                         </div>
 
                         <div className="flex items-center space-x-1">
