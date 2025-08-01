@@ -6,14 +6,12 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/lib/auth";
-import { useTheme } from "@/lib/theme";
 import { useQuery } from "@tanstack/react-query";
 import { User } from "@shared/schema";
 import { Settings as SettingsIcon, User as UserIcon, Bell, Palette } from "lucide-react";
 
 export default function Settings() {
   const { logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   
   const { data: user } = useQuery<User>({
     queryKey: ["/api/user"],
@@ -116,10 +114,7 @@ export default function Settings() {
                   <p className="font-medium">Dark Mode</p>
                   <p className="text-sm text-gray-500">Switch between light and dark themes</p>
                 </div>
-                <Switch 
-                  checked={theme === 'dark'} 
-                  onCheckedChange={toggleTheme}
-                />
+                <Switch />
               </div>
               <Separator />
               <div>
