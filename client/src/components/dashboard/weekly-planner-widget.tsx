@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { CalendarDays, ArrowRight, Clock, Target, Edit3, Play, BookOpen, CheckCircle, Circle } from "lucide-react";
 import { Link } from "wouter";
 import { Task } from "@shared/schema";
-import { formatTime, getPriorityColor } from "@/lib/utils";
+import { formatTime, getPriorityColor, cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
@@ -51,11 +51,11 @@ export default function WeeklyPlannerWidget() {
     return generateWeeklySchedule(allTasks);
   }, [allTasks]);
 
-  // Get all tasks due this week and combine with scheduled items
-  const weeklyItems = useMemo(() => {
-    if (!allTasks) return [];
+  // Group tasks and sessions by day
+  const weeklyPlan = useMemo(() => {
+    if (!allTasks) return {};
 
-    const items: Array<{
+    const plan: { [key: string]: Array<{
       id: string;
       type: 'task' | 'session';
       task?: Task;
@@ -66,35 +66,51 @@ export default function WeeklyPlannerWidget() {
       description: string;
       isCompleted: boolean;
       sessionType?: string;
-    }> = [];
+    }> } = {};
+
+    // Initialize all days of the week
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(weekStart);
+      day.setDate(weekStart.getDate() + i);
+      const dayKey = day.toISOString().split('T')[0];
+      plan[dayKey] = [];
+    }
 
     // Add all tasks due this week
     allTasks.forEach(task => {
       const taskDate = new Date(task.dueDate);
       if (taskDate >= weekStart && taskDate <= weekEnd) {
-        items.push({
-          id: task.id,
-          type: 'task',
-          task,
-          dueDate: taskDate,
-          priority: task.priority,
-          title: task.title,
-          description: `Due: ${formatTime(task.dueDate)} • +${task.xpReward} XP`,
-          isCompleted: task.status === 'completed'
-        });
+        const dayKey = taskDate.toISOString().split('T')[0];
+        if (plan[dayKey]) {
+          plan[dayKey].push({
+            id: task.id,
+            type: 'task',
+            task,
+            dueDate: taskDate,
+            priority: task.priority,
+            title: task.title,
+            description: `Due: ${formatTime(task.dueDate)} • +${task.xpReward} XP`,
+            isCompleted: task.status === 'completed'
+          });
+        }
       }
     });
 
     // Add scheduled work sessions for the week (excluding tasks already due)
-    const dueTaskIds = new Set(items.map(item => item.task?.id));
+    const dueTaskIds = new Set();
+    Object.values(plan).forEach(dayItems => {
+      dayItems.forEach(item => {
+        if (item.task) dueTaskIds.add(item.task.id);
+      });
+    });
     
     Object.entries(taskSchedule).forEach(([dateKey, sessionItems]) => {
       const date = new Date(dateKey + 'T00:00:00');
-      if (date >= weekStart && date <= weekEnd) {
+      if (date >= weekStart && date <= weekEnd && plan[dateKey]) {
         sessionItems.forEach((sessionItem, index) => {
           // Only add sessions for tasks that aren't already due this week
           if (!dueTaskIds.has(sessionItem.taskId)) {
-            items.push({
+            plan[dateKey].push({
               id: `${sessionItem.taskId}-${dateKey}-${index}`,
               type: 'session',
               sessionItem,
@@ -110,17 +126,18 @@ export default function WeeklyPlannerWidget() {
       }
     });
 
-    // Sort by completion status, then by date, then by priority
-    return items.sort((a, b) => {
-      if (a.isCompleted && !b.isCompleted) return 1;
-      if (!a.isCompleted && b.isCompleted) return -1;
-      
-      const dateCompare = a.dueDate.getTime() - b.dueDate.getTime();
-      if (dateCompare !== 0) return dateCompare;
-      
-      const priorityOrder = { high: 0, medium: 1, low: 2 };
-      return priorityOrder[a.priority as keyof typeof priorityOrder] - priorityOrder[b.priority as keyof typeof priorityOrder];
+    // Sort items within each day by completion status, then by priority
+    Object.keys(plan).forEach(dayKey => {
+      plan[dayKey].sort((a, b) => {
+        if (a.isCompleted && !b.isCompleted) return 1;
+        if (!a.isCompleted && b.isCompleted) return -1;
+        
+        const priorityOrder = { high: 0, medium: 1, low: 2 };
+        return priorityOrder[a.priority as keyof typeof priorityOrder] - priorityOrder[b.priority as keyof typeof priorityOrder];
+      });
     });
+
+    return plan;
   }, [allTasks, taskSchedule, weekStart, weekEnd]);
 
   // Track completed work sessions locally
@@ -145,7 +162,7 @@ export default function WeeklyPlannerWidget() {
     },
   });
 
-  const handleItemComplete = (item: typeof weeklyItems[0], completed: boolean) => {
+  const handleItemComplete = (item: any, completed: boolean) => {
     if (item.type === 'task' && item.task) {
       updateTaskMutation.mutate({
         id: item.task.id,
@@ -164,7 +181,7 @@ export default function WeeklyPlannerWidget() {
     }
   };
 
-  const getItemIcon = (item: typeof weeklyItems[0]) => {
+  const getItemIcon = (item: any) => {
     if (item.type === 'task') {
       return <Target className="h-3 w-3 text-red-600" />;
     }
@@ -177,7 +194,7 @@ export default function WeeklyPlannerWidget() {
     }
   };
 
-  const getItemBadgeColor = (item: typeof weeklyItems[0]) => {
+  const getItemBadgeColor = (item: any) => {
     if (item.type === 'task') {
       return 'bg-red-100 text-red-800 border-red-200';
     }
@@ -190,14 +207,14 @@ export default function WeeklyPlannerWidget() {
     }
   };
 
-  const getItemBadgeText = (item: typeof weeklyItems[0]) => {
+  const getItemBadgeText = (item: any) => {
     if (item.type === 'task') {
       return 'ASSIGNMENT';
     }
     return item.sessionType?.toUpperCase() || 'SESSION';
   };
 
-  const isItemCompleted = (item: typeof weeklyItems[0]) => {
+  const isItemCompleted = (item: any) => {
     if (item.type === 'task') {
       return item.isCompleted;
     }
@@ -221,8 +238,10 @@ export default function WeeklyPlannerWidget() {
     );
   }
 
-  const completedCount = weeklyItems.filter(item => isItemCompleted(item)).length;
-  const totalCount = weeklyItems.length;
+  // Calculate totals across all days
+  const allItems = Object.values(weeklyPlan).flat();
+  const completedCount = allItems.filter(item => isItemCompleted(item)).length;
+  const totalCount = allItems.length;
 
   return (
     <Card>
@@ -256,71 +275,99 @@ export default function WeeklyPlannerWidget() {
         )}
       </CardHeader>
 
-      <CardContent className="h-80 overflow-y-auto space-y-2">
-        {weeklyItems.length === 0 ? (
+      <CardContent className="h-80 overflow-y-auto space-y-3">
+        {totalCount === 0 ? (
           <div className="text-center py-8 text-gray-500">
             <p className="text-sm">No tasks or work sessions planned for this week</p>
           </div>
         ) : (
-          weeklyItems.map(item => {
-            const completed = isItemCompleted(item);
-            const isOverdue = item.type === 'task' && item.dueDate < new Date() && !completed;
-            
+          Object.entries(weeklyPlan).map(([dayKey, dayItems]) => {
+            const date = new Date(dayKey + 'T00:00:00');
+            const dayName = date.toLocaleDateString("en-US", { weekday: "short" });
+            const dayDate = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+            const isToday = date.toDateString() === new Date().toDateString();
+
+            if (dayItems.length === 0) return null;
+
             return (
-              <div
-                key={item.id}
-                className={`flex items-center space-x-3 p-3 rounded-lg border transition-all ${
-                  completed 
-                    ? 'bg-gray-50 border-gray-200' 
-                    : isOverdue
-                    ? 'bg-red-50 border-red-200'
-                    : item.type === 'task'
-                    ? 'bg-red-50 border-red-200'
-                    : 'bg-blue-50 border-blue-200'
-                }`}
-              >
-                <Checkbox
-                  checked={completed}
-                  onCheckedChange={(checked) => handleItemComplete(item, !!checked)}
-                  disabled={updateTaskMutation.isPending}
-                  className="h-4 w-4"
-                />
-
-                <div className="flex items-center space-x-2">
-                  {getItemIcon(item)}
-                  <Badge className={`text-xs ${getItemBadgeColor(item)}`}>
-                    {getItemBadgeText(item)}
-                  </Badge>
-                  {item.priority && (
-                    <Badge className={getPriorityColor(item.priority)}>
-                      {item.priority.toUpperCase()}
-                    </Badge>
-                  )}
-                  {isOverdue && (
-                    <Badge className="bg-red-600 text-white text-xs">
-                      OVERDUE
-                    </Badge>
-                  )}
+              <div key={dayKey} className="space-y-2">
+                <div className={cn(
+                  "flex items-center space-x-2 px-2 py-1 rounded",
+                  isToday ? "bg-primary/10" : "bg-gray-50"
+                )}>
+                  <h4 className={cn(
+                    "text-sm font-semibold",
+                    isToday ? "text-primary" : "text-gray-700"
+                  )}>
+                    {dayName} {dayDate}
+                  </h4>
+                  {isToday && <Badge className="text-xs bg-primary text-white">Today</Badge>}
                 </div>
 
-                <div className="flex-1">
-                  <h5 className={`font-medium text-sm ${completed ? "text-gray-500 line-through" : "text-gray-900"}`}>
-                    {item.title}
-                  </h5>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {item.description}
-                  </p>
-                </div>
+                <div className="space-y-2 pl-2">
+                  {dayItems.map(item => {
+                    const completed = isItemCompleted(item);
+                    const isOverdue = item.type === 'task' && item.dueDate < new Date() && !completed;
+                    
+                    return (
+                      <div
+                        key={item.id}
+                        className={`flex items-center space-x-3 p-2 rounded-lg border transition-all ${
+                          completed 
+                            ? 'bg-gray-50 border-gray-200' 
+                            : isOverdue
+                            ? 'bg-red-50 border-red-200'
+                            : item.type === 'task'
+                            ? 'bg-red-50 border-red-200'
+                            : 'bg-blue-50 border-blue-200'
+                        }`}
+                      >
+                        <Checkbox
+                          checked={completed}
+                          onCheckedChange={(checked) => handleItemComplete(item, !!checked)}
+                          disabled={updateTaskMutation.isPending}
+                          className="h-4 w-4"
+                        />
 
-                {item.type === 'task' && item.task && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setEditingTask(item.task!)}
-                  >
-                    <Edit3 className="h-3 w-3 text-gray-500" />
-                  </Button>
-                )}
+                        <div className="flex items-center space-x-2">
+                          {getItemIcon(item)}
+                          <Badge className={`text-xs ${getItemBadgeColor(item)}`}>
+                            {getItemBadgeText(item)}
+                          </Badge>
+                          {item.priority && (
+                            <Badge className={getPriorityColor(item.priority)}>
+                              {item.priority.toUpperCase()}
+                            </Badge>
+                          )}
+                          {isOverdue && (
+                            <Badge className="bg-red-600 text-white text-xs">
+                              OVERDUE
+                            </Badge>
+                          )}
+                        </div>
+
+                        <div className="flex-1">
+                          <h5 className={`font-medium text-sm ${completed ? "text-gray-500 line-through" : "text-gray-900"}`}>
+                            {item.title}
+                          </h5>
+                          <p className="text-xs text-gray-500 mt-1">
+                            {item.description}
+                          </p>
+                        </div>
+
+                        {item.type === 'task' && item.task && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingTask(item.task!)}
+                          >
+                            <Edit3 className="h-3 w-3 text-gray-500" />
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             );
           })
