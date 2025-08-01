@@ -1,11 +1,10 @@
-
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { CalendarDays, ArrowRight, Clock, Target, Edit3, Play, BookOpen, CheckCircle, Circle } from "lucide-react";
+import { CalendarDays, ArrowRight, Clock, Target, Edit3, Play, BookOpen, CheckCircle, Circle, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { Task } from "@shared/schema";
 import { formatTime, getPriorityColor, cn } from "@/lib/utils";
@@ -38,6 +37,16 @@ export default function WeeklyPlannerWidget() {
 
   const { data: allTasks, isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
+  });
+
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/tasks/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    },
   });
 
   // Get current week boundaries
@@ -103,7 +112,7 @@ export default function WeeklyPlannerWidget() {
         if (item.task) dueTaskIds.add(item.task.id);
       });
     });
-    
+
     Object.entries(taskSchedule).forEach(([dateKey, sessionItems]) => {
       const date = new Date(dateKey + 'T00:00:00');
       if (date >= weekStart && date <= weekEnd && plan[dateKey]) {
@@ -131,7 +140,7 @@ export default function WeeklyPlannerWidget() {
       plan[dayKey].sort((a, b) => {
         if (a.isCompleted && !b.isCompleted) return 1;
         if (!a.isCompleted && b.isCompleted) return -1;
-        
+
         const priorityOrder = { high: 0, medium: 1, low: 2 };
         return priorityOrder[a.priority as keyof typeof priorityOrder] - priorityOrder[b.priority as keyof typeof priorityOrder];
       });
@@ -201,7 +210,7 @@ export default function WeeklyPlannerWidget() {
     if (item.type === 'task') {
       return <Target className="h-3 w-3 text-red-600" />;
     }
-    
+
     switch (item.sessionType) {
       case 'start': return <Play className="h-3 w-3 text-green-600" />;
       case 'work': return <BookOpen className="h-3 w-3 text-blue-600" />;
@@ -214,12 +223,12 @@ export default function WeeklyPlannerWidget() {
     if (item.type === 'task') {
       return 'bg-red-100 text-red-800 border-red-200';
     }
-    
+
     // If it's a start session that has been started, show as work
     if (item.sessionType === 'start' && isItemStarted(item)) {
       return 'bg-blue-100 text-blue-800 border-blue-200';
     }
-    
+
     switch (item.sessionType) {
       case 'start': return 'bg-green-100 text-green-800 border-green-200';
       case 'work': return 'bg-blue-100 text-blue-800 border-blue-200';
@@ -232,17 +241,17 @@ export default function WeeklyPlannerWidget() {
     if (item.type === 'task') {
       return 'ASSIGNMENT';
     }
-    
+
     // If it's a start session that has been started, show as WORKING
     if (item.sessionType === 'start' && isItemStarted(item)) {
       return 'WORKING';
     }
-    
+
     // Change "work" to "working"
     if (item.sessionType === 'work') {
       return 'WORKING';
     }
-    
+
     return item.sessionType?.toUpperCase() || 'SESSION';
   };
 
@@ -348,7 +357,7 @@ export default function WeeklyPlannerWidget() {
                     const completed = isItemCompleted(item);
                     const started = isItemStarted(item);
                     const isOverdue = item.type === 'task' && item.dueDate < new Date() && !completed;
-                    
+
                     return (
                       <div
                         key={item.id}
@@ -415,14 +424,26 @@ export default function WeeklyPlannerWidget() {
                         </div>
 
                         {item.type === 'task' && item.task && (
+                        <div className="flex items-center space-x-1">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => setEditingTask(item.task!)}
+                            className="h-6 w-6 p-0"
                           >
                             <Edit3 className="h-3 w-3 text-gray-500" />
                           </Button>
-                        )}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteTaskMutation.mutate(item.task!.id)}
+                            disabled={deleteTaskMutation.isPending}
+                            className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
                       </div>
                     );
                   })}
