@@ -142,7 +142,7 @@ export default function WeeklyPlannerWidget() {
 
   // Track completed work sessions locally
   const [completedSessions, setCompletedSessions] = useState<Set<string>>(new Set());
-  // Track started work sessions locally
+  // Track started work sessions locally (transitioned from start to work)
   const [startedSessions, setStartedSessions] = useState<Set<string>>(new Set());
 
   const updateTaskMutation = useMutation({
@@ -190,6 +190,10 @@ export default function WeeklyPlannerWidget() {
         newSet.add(item.id);
         return newSet;
       });
+      toast({
+        title: "Assignment Started",
+        description: `Started working on "${item.sessionItem.originalTask.title}"`,
+      });
     }
   };
 
@@ -211,6 +215,11 @@ export default function WeeklyPlannerWidget() {
       return 'bg-red-100 text-red-800 border-red-200';
     }
     
+    // If it's a start session that has been started, show as work
+    if (item.sessionType === 'start' && isItemStarted(item)) {
+      return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+    }
+    
     switch (item.sessionType) {
       case 'start': return 'bg-green-100 text-green-800 border-green-200';
       case 'work': return 'bg-blue-100 text-blue-800 border-blue-200';
@@ -223,6 +232,12 @@ export default function WeeklyPlannerWidget() {
     if (item.type === 'task') {
       return 'ASSIGNMENT';
     }
+    
+    // If it's a start session that has been started, show as WORKING
+    if (item.sessionType === 'start' && isItemStarted(item)) {
+      return 'WORKING';
+    }
+    
     return item.sessionType?.toUpperCase() || 'SESSION';
   };
 
