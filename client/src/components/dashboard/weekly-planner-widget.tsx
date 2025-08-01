@@ -12,7 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
 import EditTask from "@/components/modals/edit-task";
-import { getTaskDisplayTitle } from "@/lib/task-utils";
+import { getTaskDisplayTitle, hasSubtasks, getParentTaskProgress } from "@/lib/task-utils";
 
 // Helper function to get start of current week (Monday)
 const getStartOfWeek = (date: Date): Date => {
@@ -92,6 +92,14 @@ export default function WeeklyPlannerWidget() {
       if (taskDate >= weekStart && taskDate <= weekEnd) {
         const dayKey = taskDate.toISOString().split('T')[0];
         if (plan[dayKey]) {
+          // Check if this is a parent task with subtasks
+          let description = `Due: ${formatTime(task.dueDate)} • +${task.xpReward} XP`;
+          
+          if (hasSubtasks(task.id, allTasks || [])) {
+            const progress = getParentTaskProgress(task.id, allTasks || []);
+            description = `Due: ${formatTime(task.dueDate)} • ${progress.completed}/${progress.total} subtasks completed • +${task.xpReward} XP`;
+          }
+          
           plan[dayKey].push({
             id: task.id,
             type: 'task',
@@ -99,27 +107,38 @@ export default function WeeklyPlannerWidget() {
             dueDate: taskDate,
             priority: task.priority,
             title: getTaskDisplayTitle(task, allTasks || []),
-            description: `Due: ${formatTime(task.dueDate)} • +${task.xpReward} XP`,
+            description,
             isCompleted: task.status === 'completed'
           });
         }
       }
     });
 
-    // Add scheduled work sessions for the week (excluding tasks already due)
+    // Add scheduled work sessions for the week (excluding tasks already due and parent tasks with subtasks)
     const dueTaskIds = new Set();
+    const parentTasksWithSubtasks = new Set();
+    
+    // Identify tasks that are due this week
     Object.values(plan).forEach(dayItems => {
       dayItems.forEach(item => {
         if (item.task) dueTaskIds.add(item.task.id);
       });
+    });
+    
+    // Identify parent tasks that have subtasks
+    allTasks.forEach(task => {
+      if (task.parentTaskId) {
+        parentTasksWithSubtasks.add(task.parentTaskId);
+      }
     });
 
     Object.entries(taskSchedule).forEach(([dateKey, sessionItems]) => {
       const date = new Date(dateKey + 'T00:00:00');
       if (date >= weekStart && date <= weekEnd && plan[dateKey]) {
         sessionItems.forEach((sessionItem, index) => {
-          // Only add sessions for tasks that aren't already due this week
-          if (!dueTaskIds.has(sessionItem.taskId)) {
+          // Only add sessions for tasks that aren't already due this week 
+          // AND don't have active subtasks
+          if (!dueTaskIds.has(sessionItem.taskId) && !parentTasksWithSubtasks.has(sessionItem.taskId)) {
             plan[dateKey].push({
               id: `${sessionItem.taskId}-${dateKey}-${index}`,
               type: 'session',

@@ -36,3 +36,19 @@ export function getParentTasks(allTasks: Task[]): Task[] {
 export function isSubtask(task: Task): boolean {
   return !!task.parentTaskId;
 }
+
+/**
+ * Get completion progress for a parent task based on its subtasks
+ */
+export function getParentTaskProgress(parentTaskId: string, allTasks: Task[]): { completed: number; total: number } {
+  const subtasks = getSubtasks(parentTaskId, allTasks);
+  const completed = subtasks.filter(task => task.status === 'completed').length;
+  return { completed, total: subtasks.length };
+}
+
+/**
+ * Check if a parent task has any subtasks
+ */
+export function hasSubtasks(taskId: string, allTasks: Task[]): boolean {
+  return allTasks.some(task => task.parentTaskId === taskId);
+}

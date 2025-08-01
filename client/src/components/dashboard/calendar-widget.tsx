@@ -11,6 +11,7 @@ import { useState, useMemo } from "react";
 import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
 import EditTask from "@/components/modals/edit-task";
 import { useToast } from "@/hooks/use-toast";
+import { getTaskDisplayTitle, hasSubtasks, getParentTaskProgress } from "@/lib/task-utils";
 
 // Helper functions for week calculations
 const getStartOfWeek = (date: Date): Date => {
