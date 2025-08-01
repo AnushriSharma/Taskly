@@ -423,27 +423,27 @@ export default function WeeklyPlannerWidget() {
                           </p>
                         </div>
 
-                        {item.type === 'task' && item.task && (
                         <div className="flex items-center space-x-1">
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setEditingTask(item.task!)}
+                            onClick={() => setEditingTask(item.type === 'task' ? item.task! : item.sessionItem!.originalTask)}
                             className="h-6 w-6 p-0"
                           >
                             <Edit3 className="h-3 w-3 text-gray-500" />
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => deleteTaskMutation.mutate(item.task!.id)}
-                            disabled={deleteTaskMutation.isPending}
-                            className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
+                          {item.type === 'task' && item.task && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => deleteTaskMutation.mutate(item.task!.id)}
+                              disabled={deleteTaskMutation.isPending}
+                              className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )}
                         </div>
-                      )}
                       </div>
                     );
                   })}
