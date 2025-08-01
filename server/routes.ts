@@ -300,13 +300,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Parse and validate task data with schema
+      console.log("Raw request body:", req.body);
       const taskData = insertTaskSchema.parse({
         ...req.body,
         userId: req.userId!,
         dueDate: dueDate,
       });
 
-      console.log("Creating task:", { title: taskData.title, dueDate: taskData.dueDate });
+      console.log("Creating task:", { title: taskData.title, dueDate: taskData.dueDate, parentTaskId: taskData.parentTaskId });
 
       const task = await storage.createTask(taskData);
 

@@ -29,11 +29,11 @@ export const courses = pgTable("courses", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const tasks = pgTable("tasks", {
+export const tasks: any = pgTable("tasks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
   courseId: varchar("course_id").references(() => courses.id),
-  parentTaskId: varchar("parent_task_id").references(() => tasks.id),
+  parentTaskId: varchar("parent_task_id").references((): any => tasks.id),
   title: text("title").notNull(),
   description: text("description"),
   dueDate: timestamp("due_date").notNull(),

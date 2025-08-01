@@ -36,10 +36,12 @@ export default function QuickAddTaskForm() {
 
   const createTaskMutation = useMutation({
     mutationFn: async (taskData: InsertTask) => {
+      console.log("Submitting task data:", taskData);
       const response = await apiRequest("POST", "/api/tasks", taskData);
       
       if (!response.ok) {
         const errorData = await response.json();
+        console.error("Task creation failed:", errorData);
         throw new Error(errorData.error || "Failed to create task");
       }
       
