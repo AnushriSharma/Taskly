@@ -97,6 +97,8 @@ export default function UnifiedCalendar() {
   // Track completed work sessions locally
   const [completedSessions, setCompletedSessions] = useState<Set<string>>(new Set());
   const [startedSessions, setStartedSessions] = useState<Set<string>>(new Set());
+  // Track expanded days for "show more" functionality
+  const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
 
   // Get calendar data for current month
   const calendarData = useMemo(() => {
@@ -301,6 +303,23 @@ export default function UnifiedCalendar() {
     return tasksByDate[dateKey] || [];
   };
 
+  const getDayKey = (date: Date) => {
+    return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  };
+
+  const toggleDayExpansion = (date: Date) => {
+    const dayKey = getDayKey(date);
+    setExpandedDays(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(dayKey)) {
+        newSet.delete(dayKey);
+      } else {
+        newSet.add(dayKey);
+      }
+      return newSet;
+    });
+  };
+
   const getItemIcon = (item: any) => {
     if (item.type === 'task') {
       return <Target className="h-3 w-3 text-red-600" />;
@@ -471,35 +490,59 @@ export default function UnifiedCalendar() {
 
                         {/* Tasks */}
                         <div className="space-y-1">
-                          {incompleteTasks.slice(0, 2).map(task => (
-                            <div
-                              key={task.id}
-                              className={`text-xs p-1.5 rounded ${getPriorityColor(task.priority)} cursor-pointer hover:opacity-80 leading-tight`}
-                              title={`${task.title} - Due: ${formatTime(task.dueDate)}`}
-                            >
-                              <div className="break-words font-medium">
-                                {task.title}
-                              </div>
-                            </div>
-                          ))}
+                          {(() => {
+                            const dayKey = getDayKey(date);
+                            const isExpanded = expandedDays.has(dayKey);
+                            const visibleIncomplete = isExpanded ? incompleteTasks : incompleteTasks.slice(0, 2);
+                            const visibleCompleted = isExpanded ? completedTasks : completedTasks.slice(0, 1);
+                            const maxVisibleInCollapsed = 3;
 
-                          {completedTasks.slice(0, 1).map(task => (
-                            <div
-                              key={task.id}
-                              className="text-xs p-1.5 rounded bg-green-100 text-green-800 opacity-75 cursor-pointer leading-tight"
-                              title={`${task.title} - Completed`}
-                            >
-                              <div className="break-words font-medium">
-                                ✓ {task.title}
-                              </div>
-                            </div>
-                          ))}
+                            return (
+                              <>
+                                {visibleIncomplete.map(task => (
+                                  <div
+                                    key={task.id}
+                                    className={`text-xs p-1.5 rounded ${getPriorityColor(task.priority)} cursor-pointer hover:opacity-80 leading-tight`}
+                                    title={`${task.title} - Due: ${formatTime(task.dueDate)}`}
+                                  >
+                                    <div className="break-words font-medium">
+                                      {task.title}
+                                    </div>
+                                  </div>
+                                ))}
 
-                          {dayTasks.length > 3 && (
-                            <div className="text-xs text-gray-500 p-1 font-medium">
-                              +{dayTasks.length - 3} more
-                            </div>
-                          )}
+                                {visibleCompleted.map(task => (
+                                  <div
+                                    key={task.id}
+                                    className="text-xs p-1.5 rounded bg-green-100 text-green-800 opacity-75 cursor-pointer leading-tight"
+                                    title={`${task.title} - Completed`}
+                                  >
+                                    <div className="break-words font-medium">
+                                      ✓ {task.title}
+                                    </div>
+                                  </div>
+                                ))}
+
+                                {dayTasks.length > maxVisibleInCollapsed && !isExpanded && (
+                                  <button
+                                    onClick={() => toggleDayExpansion(date)}
+                                    className="text-xs text-blue-500 hover:text-blue-700 p-1 font-medium cursor-pointer hover:bg-blue-50 rounded transition-colors w-full text-left"
+                                  >
+                                    +{dayTasks.length - maxVisibleInCollapsed} more
+                                  </button>
+                                )}
+
+                                {isExpanded && dayTasks.length > maxVisibleInCollapsed && (
+                                  <button
+                                    onClick={() => toggleDayExpansion(date)}
+                                    className="text-xs text-blue-500 hover:text-blue-700 p-1 font-medium cursor-pointer hover:bg-blue-50 rounded transition-colors w-full text-left"
+                                  >
+                                    Show less
+                                  </button>
+                                )}
+                              </>
+                            );
+                          })()}
                         </div>
                       </div>
                     );
