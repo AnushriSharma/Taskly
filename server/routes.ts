@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { AuthService, loginSchema, signupSchema } from "./auth";
 import { authenticateToken, type AuthRequest } from "./middleware/auth";
-import { insertTaskSchema, insertCourseSchema, insertSyllabusSchema } from "@shared/schema";
+import { insertTaskSchema, insertCourseSchema, insertSyllabusSchema, insertNotificationSchema } from "@shared/schema";
 import multer from "multer";
 import { parseSyllabusWithAI, summarizeText } from "./openai";
 import { notificationService } from "./notification-service";
@@ -320,6 +320,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log("Task created successfully:", { id: task.id, title: task.title });
+      
+      // Schedule notifications for the new task
+      try {
+        await notificationService.scheduleNotificationsForTask(task);
+        console.log("Notifications scheduled for task:", task.title);
+      } catch (error) {
+        console.error("Failed to schedule notifications:", error);
+      }
+      
       res.status(201).json(task);
     } catch (error) {
       console.error("Task creation error:", error);
@@ -358,6 +367,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const task = await storage.updateTask(id, updates);
       if (!task) {
         return res.status(404).json({ message: "Task not found" });
+      }
+
+      // Update notifications if task details changed
+      try {
+        await notificationService.updateNotificationsForTask(task);
+        console.log("Notifications updated for task:", task.title);
+      } catch (error) {
+        console.error("Failed to update notifications:", error);
       }
 
       // Award XP if task is completed
@@ -416,6 +433,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(achievements);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch achievements" });
+    }
+  });
+
+  // Notification routes (protected)
+  app.get("/api/notifications", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const notifications = await storage.getNotificationsByUserId(req.userId!);
+      res.json(notifications);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  app.get("/api/notifications/summary", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const summary = await notificationService.getNotificationSummary(req.userId!);
+      res.json(summary);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch notification summary" });
+    }
+  });
+
+  app.patch("/api/notifications/:id/read", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.markNotificationAsRead(id);
+      if (!success) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to mark notification as read" });
+    }
+  });
+
+  // Process pending notifications endpoint (for testing)
+  app.post("/api/notifications/process", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      await notificationService.processPendingNotifications();
+      res.json({ message: "Pending notifications processed" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to process notifications" });
     }
   });
 

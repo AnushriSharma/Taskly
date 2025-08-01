@@ -9,14 +9,17 @@ import {
   type InsertAchievement,
   type Syllabus,
   type InsertSyllabus,
+  type Notification,
+  type InsertNotification,
   users,
   courses,
   tasks,
   achievements,
-  syllabi
+  syllabi,
+  notifications
 } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, sql, isNull } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 
@@ -52,6 +55,13 @@ export interface IStorage {
   getSyllabusByUserId(userId: string): Promise<Syllabus[]>;
   createSyllabus(syllabus: InsertSyllabus): Promise<Syllabus>;
   getSyllabus(id: string): Promise<Syllabus | undefined>;
+
+  // Notification methods
+  getNotificationsByUserId(userId: string): Promise<Notification[]>;
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  markNotificationAsRead(id: string): Promise<boolean>;
+  markNotificationAsSent(id: string): Promise<boolean>;
+  getPendingNotifications(): Promise<Notification[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -60,6 +70,48 @@ export class MemStorage implements IStorage {
   private tasks: Map<string, Task> = new Map();
   private achievements: Map<string, Achievement> = new Map();
   private syllabi: Map<string, Syllabus> = new Map();
+  private notifications: Map<string, Notification> = new Map();
+
+  // Notification methods (stubbed for MemStorage)
+  async getNotificationsByUserId(userId: string): Promise<Notification[]> {
+    return Array.from(this.notifications.values()).filter(n => n.userId === userId);
+  }
+
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const newNotification: Notification = {
+      id: randomUUID(),
+      ...notification,
+      createdAt: new Date(),
+      sentAt: null,
+    };
+    this.notifications.set(newNotification.id, newNotification);
+    return newNotification;
+  }
+
+  async markNotificationAsRead(id: string): Promise<boolean> {
+    const notification = this.notifications.get(id);
+    if (notification) {
+      notification.isRead = true;
+      return true;
+    }
+    return false;
+  }
+
+  async markNotificationAsSent(id: string): Promise<boolean> {
+    const notification = this.notifications.get(id);
+    if (notification) {
+      notification.sentAt = new Date();
+      return true;
+    }
+    return false;
+  }
+
+  async getPendingNotifications(): Promise<Notification[]> {
+    const now = new Date();
+    return Array.from(this.notifications.values()).filter(
+      n => !n.sentAt && n.scheduledFor <= now
+    );
+  }
 
   constructor() {
     // Seed demo data
@@ -652,6 +704,43 @@ export class DatabaseStorage implements IStorage {
   async getSyllabus(id: string): Promise<Syllabus | undefined> {
     const [syllabus] = await db.select().from(syllabi).where(eq(syllabi.id, id));
     return syllabus || undefined;
+  }
+
+  // Notification methods
+  async getNotificationsByUserId(userId: string): Promise<Notification[]> {
+    return await db.select().from(notifications).where(eq(notifications.userId, userId));
+  }
+
+  async createNotification(insertNotification: InsertNotification): Promise<Notification> {
+    const [notification] = await db
+      .insert(notifications)
+      .values(insertNotification)
+      .returning();
+    return notification;
+  }
+
+  async markNotificationAsRead(id: string): Promise<boolean> {
+    const result = await db
+      .update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async markNotificationAsSent(id: string): Promise<boolean> {
+    const result = await db
+      .update(notifications)
+      .set({ sentAt: new Date() })
+      .where(eq(notifications.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getPendingNotifications(): Promise<Notification[]> {
+    const now = new Date();
+    return await db
+      .select()
+      .from(notifications)
+      .where(isNull(notifications.sentAt));
   }
 
   // Get all users (for notification service)

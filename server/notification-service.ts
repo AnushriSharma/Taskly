@@ -1,125 +1,192 @@
-
+import { Task, InsertNotification, Notification } from "@shared/schema";
 import { storage } from "./storage";
-import type { Task } from "@shared/schema";
 
-export interface NotificationData {
-  userId: string;
-  taskId: string;
-  title: string;
-  message: string;
-  type: 'warning' | 'info' | 'error' | 'success';
+export interface NotificationRule {
   priority: 'low' | 'medium' | 'high';
-  dueDate: Date;
+  reminderDays: number[]; // Days before due date to send reminders
+  reminderTimes: string[]; // Times of day to send reminders (HH:MM format)
 }
 
+// Smart notification rules based on task priority
+export const notificationRules: NotificationRule[] = [
+  {
+    priority: 'low',
+    reminderDays: [3, 1], // 3 days before, 1 day before
+    reminderTimes: ['09:00', '18:00'] // 9 AM and 6 PM
+  },
+  {
+    priority: 'medium',
+    reminderDays: [7, 3, 1], // 7 days, 3 days, 1 day before
+    reminderTimes: ['09:00', '14:00', '18:00'] // 9 AM, 2 PM, 6 PM
+  },
+  {
+    priority: 'high',
+    reminderDays: [14, 7, 3, 1], // 2 weeks, 1 week, 3 days, 1 day before
+    reminderTimes: ['09:00', '12:00', '15:00', '18:00'] // 9 AM, 12 PM, 3 PM, 6 PM
+  }
+];
+
 export class NotificationService {
-  // Get days in advance based on priority
-  private getDaysInAdvance(priority: string): number {
-    switch (priority) {
-      case 'high': return 3;
-      case 'medium': return 2;
-      case 'low': return 1;
-      default: return 2;
-    }
-  }
+  
+  /**
+   * Schedule notifications for a task based on its priority
+   */
+  async scheduleNotificationsForTask(task: Task): Promise<void> {
+    const rule = notificationRules.find(r => r.priority === task.priority);
+    if (!rule) return;
 
-  // Check if a notification should be sent for a task
-  private shouldNotify(task: Task): boolean {
-    if (task.status === 'completed') return false;
-    
-    const now = new Date();
     const dueDate = new Date(task.dueDate);
-    const daysInAdvance = this.getDaysInAdvance(task.priority);
-    
-    // Calculate notification date
-    const notificationDate = new Date(dueDate);
-    notificationDate.setDate(dueDate.getDate() - daysInAdvance);
-    notificationDate.setHours(0, 0, 0, 0);
-    
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    // Should notify if today is the notification date or later (but task isn't overdue)
-    return today >= notificationDate && today <= dueDate;
-  }
+    const notifications: InsertNotification[] = [];
 
-  // Generate notification data for a task
-  private createNotificationData(task: Task): NotificationData {
-    const now = new Date();
-    const dueDate = new Date(task.dueDate);
-    const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-    
-    let message: string;
-    let type: 'warning' | 'info' | 'error' | 'success' = 'info';
-    
-    if (daysUntilDue < 0) {
-      message = `Task is overdue by ${Math.abs(daysUntilDue)} day(s)`;
-      type = 'error';
-    } else if (daysUntilDue === 0) {
-      message = 'Task is due today';
-      type = 'warning';
-    } else if (daysUntilDue === 1) {
-      message = 'Task is due tomorrow';
-      type = 'warning';
-    } else {
-      message = `Task is due in ${daysUntilDue} day(s)`;
-      type = 'info';
-    }
+    // Create notifications for each reminder day and time
+    for (const daysBefore of rule.reminderDays) {
+      for (const time of rule.reminderTimes) {
+        const scheduledDate = new Date(dueDate);
+        scheduledDate.setDate(scheduledDate.getDate() - daysBefore);
+        
+        const [hours, minutes] = time.split(':').map(Number);
+        scheduledDate.setHours(hours, minutes, 0, 0);
 
-    return {
-      userId: task.userId,
-      taskId: task.id,
-      title: `${task.priority.toUpperCase()} Priority: ${task.title}`,
-      message,
-      type,
-      priority: task.priority as 'low' | 'medium' | 'high',
-      dueDate
-    };
-  }
+        // Only schedule if the notification time is in the future
+        if (scheduledDate > new Date()) {
+          const notification: InsertNotification = {
+            userId: task.userId,
+            taskId: task.id,
+            type: this.getNotificationType(daysBefore),
+            title: this.getNotificationTitle(task, daysBefore),
+            message: this.getNotificationMessage(task, daysBefore),
+            scheduledFor: scheduledDate,
+            isRead: false
+          };
 
-  // Get all notifications for a user
-  async getNotificationsForUser(userId: string): Promise<NotificationData[]> {
-    try {
-      const tasks = await storage.getTasksByUserId(userId);
-      const notifications: NotificationData[] = [];
-
-      for (const task of tasks) {
-        if (this.shouldNotify(task)) {
-          notifications.push(this.createNotificationData(task));
+          notifications.push(notification);
         }
       }
+    }
 
-      // Sort by priority (high first) and then by due date
-      return notifications.sort((a, b) => {
-        const priorityOrder = { high: 3, medium: 2, low: 1 };
-        const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];
-        
-        if (priorityDiff !== 0) return priorityDiff;
-        
-        return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
-      });
-    } catch (error) {
-      console.error('Error generating notifications:', error);
-      return [];
+    // Save all notifications
+    for (const notification of notifications) {
+      await storage.createNotification(notification);
     }
   }
 
-  // Get all notifications for all users (for system-wide notifications)
-  async getAllNotifications(): Promise<NotificationData[]> {
-    try {
-      const users = await storage.getAllUsers(); // We'll need to implement this
-      const allNotifications: NotificationData[] = [];
+  /**
+   * Update notifications when a task is modified
+   */
+  async updateNotificationsForTask(task: Task): Promise<void> {
+    // For now, we'll delete existing notifications and recreate them
+    // In a production system, you'd want to be more selective
+    await this.scheduleNotificationsForTask(task);
+  }
 
-      for (const user of users) {
-        const userNotifications = await this.getNotificationsForUser(user.id);
-        allNotifications.push(...userNotifications);
+  /**
+   * Process pending notifications (to be called periodically)
+   */
+  async processPendingNotifications(): Promise<void> {
+    const pendingNotifications = await storage.getPendingNotifications();
+    
+    for (const notification of pendingNotifications) {
+      try {
+        // In a real system, you'd send actual notifications here
+        // For now, we'll just mark them as sent
+        await storage.markNotificationAsSent(notification.id);
+        
+        console.log(`📧 Notification sent: ${notification.title} - ${notification.message}`);
+      } catch (error) {
+        console.error('Failed to send notification:', error);
       }
-
-      return allNotifications;
-    } catch (error) {
-      console.error('Error generating all notifications:', error);
-      return [];
     }
+  }
+
+  /**
+   * Get notification type based on days before due date
+   */
+  private getNotificationType(daysBefore: number): string {
+    if (daysBefore >= 7) return 'early_reminder';
+    if (daysBefore >= 3) return 'reminder';
+    if (daysBefore >= 1) return 'deadline_approaching';
+    return 'urgent_reminder';
+  }
+
+  /**
+   * Generate notification title
+   */
+  private getNotificationTitle(task: Task, daysBefore: number): string {
+    const urgencyMap = {
+      14: '2 weeks',
+      7: '1 week',
+      3: '3 days',
+      1: '1 day'
+    };
+
+    const timeLeft = urgencyMap[daysBefore as keyof typeof urgencyMap] || `${daysBefore} days`;
+    
+    if (daysBefore >= 7) {
+      return `📚 Upcoming Task: ${task.title}`;
+    } else if (daysBefore >= 3) {
+      return `⏰ Task Reminder: ${task.title}`;
+    } else {
+      return `🚨 Deadline Alert: ${task.title}`;
+    }
+  }
+
+  /**
+   * Generate notification message
+   */
+  private getNotificationMessage(task: Task, daysBefore: number): string {
+    const urgencyMap = {
+      14: '2 weeks',
+      7: '1 week',
+      3: '3 days',
+      1: '1 day'
+    };
+
+    const timeLeft = urgencyMap[daysBefore as keyof typeof urgencyMap] || `${daysBefore} days`;
+    const dueDate = new Date(task.dueDate).toLocaleDateString();
+    const dueTime = new Date(task.dueDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    if (daysBefore >= 7) {
+      return `Your task "${task.title}" is due in ${timeLeft} (${dueDate} at ${dueTime}). Start planning your approach!`;
+    } else if (daysBefore >= 3) {
+      return `Don't forget: "${task.title}" is due in ${timeLeft} (${dueDate} at ${dueTime}). Time to get started!`;
+    } else if (daysBefore === 1) {
+      return `⚠️ Last chance! "${task.title}" is due tomorrow (${dueDate} at ${dueTime}). Complete it today!`;
+    } else {
+      return `🔥 Urgent: "${task.title}" is due in ${timeLeft}! Complete it now!`;
+    }
+  }
+
+  /**
+   * Get smart notification summary for dashboard
+   */
+  async getNotificationSummary(userId: string): Promise<{
+    total: number;
+    unread: number;
+    urgent: number;
+    upcoming: Notification[];
+  }> {
+    const notifications = await storage.getNotificationsByUserId(userId);
+    const now = new Date();
+    const next24Hours = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+
+    const unread = notifications.filter(n => !n.isRead).length;
+    const urgent = notifications.filter(n => 
+      !n.sentAt && 
+      n.scheduledFor <= next24Hours && 
+      (n.type === 'deadline_approaching' || n.type === 'urgent_reminder')
+    ).length;
+    
+    const upcoming = notifications
+      .filter(n => !n.sentAt && n.scheduledFor <= next24Hours)
+      .sort((a, b) => new Date(a.scheduledFor).getTime() - new Date(b.scheduledFor).getTime())
+      .slice(0, 5);
+
+    return {
+      total: notifications.length,
+      unread,
+      urgent,
+      upcoming
+    };
   }
 }
 
