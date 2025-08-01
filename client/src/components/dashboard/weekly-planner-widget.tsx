@@ -238,6 +238,11 @@ export default function WeeklyPlannerWidget() {
       return 'WORKING';
     }
     
+    // Change "work" to "working"
+    if (item.sessionType === 'work') {
+      return 'WORKING';
+    }
+    
     return item.sessionType?.toUpperCase() || 'SESSION';
   };
 
