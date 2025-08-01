@@ -9,13 +9,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/lib/auth";
-import { Course, InsertTask } from "@shared/schema";
+import { Course, Task, InsertTask } from "@shared/schema";
 
 export default function QuickAddTaskForm() {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
     courseId: "none",
+    parentTaskId: "none",
     dueDate: "",
     priority: "medium",
     xpReward: 30,
@@ -27,6 +28,10 @@ export default function QuickAddTaskForm() {
 
   const { data: courses } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
+  });
+
+  const { data: tasks } = useQuery<Task[]>({
+    queryKey: ["/api/tasks"],
   });
 
   const createTaskMutation = useMutation({
@@ -73,6 +78,7 @@ export default function QuickAddTaskForm() {
       title: "",
       description: "",
       courseId: "none",
+      parentTaskId: "none",
       dueDate: "",
       priority: "medium",
       xpReward: 30,
@@ -136,6 +142,7 @@ export default function QuickAddTaskForm() {
       title: formData.title.trim(),
       description: formData.description.trim() || undefined,
       courseId: formData.courseId && formData.courseId !== "none" ? formData.courseId : null,
+      parentTaskId: formData.parentTaskId && formData.parentTaskId !== "none" ? formData.parentTaskId : null,
       dueDate: selectedDate,
       priority: formData.priority as "low" | "medium" | "high",
       status: "not_started",
@@ -201,6 +208,26 @@ export default function QuickAddTaskForm() {
             {courses?.map((course) => (
               <SelectItem key={course.id} value={course.id}>
                 {course.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div>
+        <Label htmlFor="parentTask" className="text-sm">Parent Task (Optional)</Label>
+        <Select
+          value={formData.parentTaskId}
+          onValueChange={(parentTaskId) => setFormData({ ...formData, parentTaskId })}
+        >
+          <SelectTrigger className="text-sm">
+            <SelectValue placeholder="No parent task" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">No parent task</SelectItem>
+            {tasks?.filter(task => !task.parentTaskId).map((task) => (
+              <SelectItem key={task.id} value={task.id}>
+                {task.title}
               </SelectItem>
             ))}
           </SelectContent>

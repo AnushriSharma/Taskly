@@ -42,6 +42,7 @@ export interface IStorage {
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: string, updates: Partial<Task>): Promise<Task | undefined>;
   deleteTask(id: string): Promise<boolean>;
+  getSubtasks(parentTaskId: string): Promise<Task[]>;
 
   // Achievement methods
   getAchievementsByUserId(userId: string): Promise<Achievement[]>;
@@ -122,10 +123,26 @@ export class MemStorage implements IStorage {
 
     // Create sample tasks
     const tasks: Task[] = [
+      // Parent task
+      {
+        id: "psych-research-paper",
+        userId: "user-1",
+        courseId: "course-3",
+        parentTaskId: null,
+        title: "Psych Research Paper",
+        description: "Complete psychology research paper on cognitive behavioral therapy",
+        dueDate: new Date("2025-02-28T23:59:00"),
+        priority: "high",
+        status: "not_started",
+        xpReward: 100,
+        createdAt: new Date(),
+        completedAt: null,
+      },
       {
         id: "task-1",
         userId: "user-1",
         courseId: "course-1",
+        parentTaskId: null,
         title: "Final Project Report - CS 301",
         description: "Complete the final project report for Computer Science 301",
         dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
@@ -139,6 +156,7 @@ export class MemStorage implements IStorage {
         id: "task-2",
         userId: "user-1",
         courseId: "course-2",
+        parentTaskId: null,
         title: "Math 205 Problem Set #8",
         description: "Complete problem set 8 for Mathematics 205",
         dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), // 3 days from now
@@ -152,6 +170,7 @@ export class MemStorage implements IStorage {
         id: "task-3",
         userId: "user-1",
         courseId: "course-3",
+        parentTaskId: null,
         title: "Read Chapter 12 - Psychology",
         description: "Read and take notes on Chapter 12",
         dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 1 week from now
@@ -165,6 +184,7 @@ export class MemStorage implements IStorage {
         id: "task-4",
         userId: "user-1",
         courseId: "course-1",
+        parentTaskId: null,
         title: "Submit Lab Report - Chemistry",
         description: "Submit the chemistry lab report",
         dueDate: new Date(Date.now() - 24 * 60 * 60 * 1000), // Yesterday
@@ -178,6 +198,7 @@ export class MemStorage implements IStorage {
         id: "task-5",
         userId: "user-1",
         courseId: "course-2",
+        parentTaskId: null,
         title: "Individual Essay Assignment",
         description: "Write a 2000-word essay analyzing employment relationship theories",
         dueDate: new Date("2025-02-15T23:59:00"),
@@ -191,6 +212,7 @@ export class MemStorage implements IStorage {
         id: "task-6",
         userId: "user-1",
         courseId: "course-2",
+        parentTaskId: null,
         title: "Group Project Presentation",
         description: "Team presentation on workplace conflict resolution strategies",
         dueDate: new Date("2025-03-15T23:59:00"),
@@ -204,6 +226,7 @@ export class MemStorage implements IStorage {
         id: "task-7",
         userId: "user-1",
         courseId: "course-2",
+        parentTaskId: null,
         title: "Midterm Exam",
         description: "In-class examination covering weeks 1-6 material",
         dueDate: new Date("2025-03-01T14:00:00"),
@@ -217,6 +240,7 @@ export class MemStorage implements IStorage {
         id: "task-8",
         userId: "user-1",
         courseId: "course-2",
+        parentTaskId: null,
         title: "Case Study Analysis",
         description: "Analyze a real-world employment dispute case",
         dueDate: new Date("2025-04-10T23:59:00"),
@@ -230,12 +254,42 @@ export class MemStorage implements IStorage {
         id: "task-9",
         userId: "user-1",
         courseId: "course-2",
+        parentTaskId: null,
         title: "Final Exam",
         description: "Comprehensive final examination covering all course material",
         dueDate: new Date("2025-04-25T14:00:00"),
         priority: "high",
         status: "not_started",
         xpReward: 75,
+        createdAt: new Date(),
+        completedAt: null,
+      },
+      // Subtasks for Psych Research Paper
+      {
+        id: "draft-1",
+        userId: "user-1",
+        courseId: "course-3",
+        parentTaskId: "psych-research-paper",
+        title: "draft 1",
+        description: "Write first draft of research paper",
+        dueDate: new Date("2025-02-10T23:59:00"),
+        priority: "medium",
+        status: "not_started",
+        xpReward: 25,
+        createdAt: new Date(),
+        completedAt: null,
+      },
+      {
+        id: "draft-2",
+        userId: "user-1",
+        courseId: "course-3",
+        parentTaskId: "psych-research-paper",
+        title: "draft 2",
+        description: "Revise and improve second draft",
+        dueDate: new Date("2025-02-20T23:59:00"),
+        priority: "medium",
+        status: "not_started",
+        xpReward: 25,
         createdAt: new Date(),
         completedAt: null,
       },
@@ -414,6 +468,10 @@ export class MemStorage implements IStorage {
     return this.tasks.delete(id);
   }
 
+  async getSubtasks(parentTaskId: string): Promise<Task[]> {
+    return Array.from(this.tasks.values()).filter(task => task.parentTaskId === parentTaskId);
+  }
+
   // Achievement methods
   async getAchievementsByUserId(userId: string): Promise<Achievement[]> {
     return Array.from(this.achievements.values()).filter(achievement => achievement.userId === userId);
@@ -559,6 +617,10 @@ export class DatabaseStorage implements IStorage {
   async deleteTask(id: string): Promise<boolean> {
     const result = await db.delete(tasks).where(eq(tasks.id, id));
     return (result.rowCount || 0) > 0;
+  }
+
+  async getSubtasks(parentTaskId: string): Promise<Task[]> {
+    return await db.select().from(tasks).where(eq(tasks.parentTaskId, parentTaskId));
   }
 
   // Achievement methods

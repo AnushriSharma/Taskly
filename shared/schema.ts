@@ -33,6 +33,7 @@ export const tasks = pgTable("tasks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
   courseId: varchar("course_id").references(() => courses.id),
+  parentTaskId: varchar("parent_task_id").references(() => tasks.id),
   title: text("title").notNull(),
   description: text("description"),
   dueDate: timestamp("due_date").notNull(),
@@ -81,7 +82,7 @@ export const coursesRelations = relations(courses, ({ one, many }) => ({
   syllabi: many(syllabi),
 }));
 
-export const tasksRelations = relations(tasks, ({ one }) => ({
+export const tasksRelations = relations(tasks, ({ one, many }) => ({
   user: one(users, {
     fields: [tasks.userId],
     references: [users.id],
@@ -89,6 +90,14 @@ export const tasksRelations = relations(tasks, ({ one }) => ({
   course: one(courses, {
     fields: [tasks.courseId],
     references: [courses.id],
+  }),
+  parentTask: one(tasks, {
+    fields: [tasks.parentTaskId],
+    references: [tasks.id],
+    relationName: "parentSubtask",
+  }),
+  subtasks: many(tasks, {
+    relationName: "parentSubtask",
   }),
 }));
 

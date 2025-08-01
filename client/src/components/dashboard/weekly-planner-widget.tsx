@@ -12,6 +12,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
 import EditTask from "@/components/modals/edit-task";
+import { getTaskDisplayTitle } from "@/lib/task-utils";
 
 // Helper function to get start of current week (Monday)
 const getStartOfWeek = (date: Date): Date => {
@@ -97,7 +98,7 @@ export default function WeeklyPlannerWidget() {
             task,
             dueDate: taskDate,
             priority: task.priority,
-            title: task.title,
+            title: getTaskDisplayTitle(task, allTasks || []),
             description: `Due: ${formatTime(task.dueDate)} • +${task.xpReward} XP`,
             isCompleted: task.status === 'completed'
           });

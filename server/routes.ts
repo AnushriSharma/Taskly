@@ -394,6 +394,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Subtasks route (protected)
+  app.get("/api/tasks/:id/subtasks", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const { id } = req.params;
+      const subtasks = await storage.getSubtasks(id);
+      res.json(subtasks);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch subtasks" });
+    }
+  });
+
   // Achievement routes (protected)
   app.get("/api/achievements", authenticateToken, async (req: AuthRequest, res) => {
     try {
