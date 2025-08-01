@@ -426,9 +426,9 @@ export default function WeeklyPlanner() {
                             ? 'bg-blue-50 border-blue-200'
                             : isOverdue
                             ? 'bg-red-50 border-red-200'
-                            : item.type === 'task'
-                            ? 'bg-red-50 border-red-200'
-                            : 'bg-blue-50 border-blue-200'
+                            : item.type === 'task' && item.priority
+                            ? getPriorityBackgroundColor(item.priority)
+                            : 'bg-gray-50 border-gray-200'
                         }`}
                       >
                         {item.type === 'session' && item.sessionType === 'start' && !completed && !started ? (
