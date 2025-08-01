@@ -73,14 +73,12 @@ export default function Dashboard() {
           <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
             {/* Notifications */}
             <div className="relative">
-              <Button variant="ghost" size="icon" onClick={() => setShowNotifications(true)}>
-                <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
-                {(stats?.dueToday ?? 0) > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-4 w-4 sm:h-5 sm:w-5 flex items-center justify-center text-[10px] sm:text-xs">
-                    {stats?.dueToday ?? 0}
-                  </span>
-                )}
-              </Button>
+              <Notifications
+                notifications={notifications}
+                onMarkAsRead={markAsRead}
+                onMarkAllAsRead={markAllAsRead}
+                onDelete={deleteNotification}
+              />
             </div>
           </div>
         </div>
@@ -137,12 +135,6 @@ export default function Dashboard() {
         open={showSetupForm}
         onOpenChange={setShowSetupForm}
       />
-        <Notifications
-            notifications={notifications}
-            onMarkAsRead={markAsRead}
-            onMarkAllAsRead={markAllAsRead}
-            onDelete={deleteNotification}
-        />
     </div>
   );
 }
