@@ -142,6 +142,8 @@ export default function WeeklyPlannerWidget() {
 
   // Track completed work sessions locally
   const [completedSessions, setCompletedSessions] = useState<Set<string>>(new Set());
+  // Track started work sessions locally
+  const [startedSessions, setStartedSessions] = useState<Set<string>>(new Set());
 
   const updateTaskMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Task> }) => {
@@ -176,6 +178,16 @@ export default function WeeklyPlannerWidget() {
         } else {
           newSet.delete(item.id);
         }
+        return newSet;
+      });
+    }
+  };
+
+  const handleSessionStart = (item: any) => {
+    if (item.type === 'session' && item.sessionType === 'start') {
+      setStartedSessions(prev => {
+        const newSet = new Set(prev);
+        newSet.add(item.id);
         return newSet;
       });
     }
@@ -219,6 +231,13 @@ export default function WeeklyPlannerWidget() {
       return item.isCompleted;
     }
     return completedSessions.has(item.id);
+  };
+
+  const isItemStarted = (item: any) => {
+    if (item.type === 'session' && item.sessionType === 'start') {
+      return startedSessions.has(item.id);
+    }
+    return false;
   };
 
   if (isLoading) {
@@ -307,6 +326,7 @@ export default function WeeklyPlannerWidget() {
                 <div className="space-y-2 pl-2">
                   {dayItems.map(item => {
                     const completed = isItemCompleted(item);
+                    const started = isItemStarted(item);
                     const isOverdue = item.type === 'task' && item.dueDate < new Date() && !completed;
                     
                     return (
@@ -315,6 +335,8 @@ export default function WeeklyPlannerWidget() {
                         className={`flex items-center space-x-3 p-2 rounded-lg border transition-all ${
                           completed 
                             ? 'bg-gray-50 border-gray-200' 
+                            : started
+                            ? 'bg-yellow-50 border-yellow-200'
                             : isOverdue
                             ? 'bg-red-50 border-red-200'
                             : item.type === 'task'
@@ -322,12 +344,23 @@ export default function WeeklyPlannerWidget() {
                             : 'bg-blue-50 border-blue-200'
                         }`}
                       >
-                        <Checkbox
-                          checked={completed}
-                          onCheckedChange={(checked) => handleItemComplete(item, !!checked)}
-                          disabled={updateTaskMutation.isPending}
-                          className="h-4 w-4"
-                        />
+                        {item.type === 'session' && item.sessionType === 'start' && !completed && !started ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleSessionStart(item)}
+                            className="h-6 w-12 text-xs bg-green-100 text-green-700 hover:bg-green-200"
+                          >
+                            START
+                          </Button>
+                        ) : (
+                          <Checkbox
+                            checked={completed}
+                            onCheckedChange={(checked) => handleItemComplete(item, !!checked)}
+                            disabled={updateTaskMutation.isPending}
+                            className="h-4 w-4"
+                          />
+                        )}
 
                         <div className="flex items-center space-x-2">
                           {getItemIcon(item)}
@@ -347,7 +380,13 @@ export default function WeeklyPlannerWidget() {
                         </div>
 
                         <div className="flex-1">
-                          <h5 className={`font-medium text-sm ${completed ? "text-gray-500 line-through" : "text-gray-900"}`}>
+                          <h5 className={`font-medium text-sm ${
+                            completed 
+                              ? "text-gray-500 line-through" 
+                              : started 
+                              ? "text-yellow-700" 
+                              : "text-gray-900"
+                          }`}>
                             {item.title}
                           </h5>
                           <p className="text-xs text-gray-500 mt-1">
