@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Bell, BellOff, CheckCircle, Clock, AlertTriangle } from "lucide-react";
+import { Bell, BellOff, CheckCircle, Clock, AlertTriangle, RefreshCw } from "lucide-react";
 import { Notification } from "@shared/schema";
 import { formatDateTime } from "@/lib/utils";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface NotificationSummary {
   total: number;
@@ -14,8 +16,35 @@ interface NotificationSummary {
 }
 
 export default function NotificationWidget() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  
   const { data: summary, isLoading } = useQuery<NotificationSummary>({
     queryKey: ["/api/notifications/summary"],
+  });
+
+  const generateNotificationsMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/notifications/generate");
+      if (!response.ok) {
+        throw new Error("Failed to generate notifications");
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Notifications Generated",
+        description: "Smart reminders have been created for all your tasks.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications/summary"] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to generate notifications. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   const getNotificationIcon = (type: string) => {
@@ -84,13 +113,32 @@ export default function NotificationWidget() {
     return (
       <Card>
         <CardHeader>
-          <div className="flex items-center space-x-2">
-            <BellOff className="h-5 w-5 text-gray-400" />
-            <h3 className="text-lg font-semibold text-gray-900">Smart Notifications</h3>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <BellOff className="h-5 w-5 text-gray-400" />
+              <h3 className="text-lg font-semibold text-gray-900">Smart Notifications</h3>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => generateNotificationsMutation.mutate()}
+              disabled={generateNotificationsMutation.isPending}
+              className="text-xs"
+            >
+              {generateNotificationsMutation.isPending ? (
+                <RefreshCw className="h-3 w-3 mr-1 animate-spin" />
+              ) : (
+                <Bell className="h-3 w-3 mr-1" />
+              )}
+              Generate
+            </Button>
           </div>
         </CardHeader>
         <CardContent>
-          <p className="text-gray-500 text-sm">No notifications available</p>
+          <div className="text-center py-6 text-gray-500">
+            <p className="text-sm mb-3">No notifications available</p>
+            <p className="text-xs">Click "Generate" to create smart reminders for your tasks</p>
+          </div>
         </CardContent>
       </Card>
     );
@@ -115,6 +163,20 @@ export default function NotificationWidget() {
                 {summary.unread} unread
               </Badge>
             )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => generateNotificationsMutation.mutate()}
+              disabled={generateNotificationsMutation.isPending}
+              className="text-xs"
+            >
+              {generateNotificationsMutation.isPending ? (
+                <RefreshCw className="h-3 w-3 mr-1 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3 w-3 mr-1" />
+              )}
+              Refresh
+            </Button>
           </div>
         </div>
       </CardHeader>
@@ -123,7 +185,8 @@ export default function NotificationWidget() {
         {summary.upcoming.length === 0 ? (
           <div className="text-center py-6 text-gray-500">
             <CheckCircle className="h-12 w-12 mx-auto mb-2 text-green-500" />
-            <p className="text-sm">All caught up! No upcoming reminders.</p>
+            <p className="text-sm mb-2">All caught up! No upcoming reminders.</p>
+            <p className="text-xs">Click "Refresh" to generate new notifications</p>
           </div>
         ) : (
           <div className="space-y-3 max-h-80 overflow-y-auto">

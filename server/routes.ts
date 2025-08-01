@@ -497,6 +497,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate notifications for all tasks endpoint
+  app.post("/api/notifications/generate", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      await notificationService.generateNotificationsForAllTasks(req.userId!);
+      res.json({ message: "Notifications generated for all tasks" });
+    } catch (error) {
+      console.error("Failed to generate notifications:", error);
+      res.status(500).json({ message: "Failed to generate notifications" });
+    }
+  });
+
   // Syllabus upload route (protected)
   app.post("/api/syllabus/upload", authenticateToken, upload.single("file"), async (req: AuthRequest, res) => {
     try {

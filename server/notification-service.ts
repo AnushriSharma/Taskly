@@ -107,6 +107,28 @@ export class NotificationService {
   }
 
   /**
+   * Generate notifications for all existing tasks for a user
+   */
+  async generateNotificationsForAllTasks(userId: string): Promise<void> {
+    const tasks = await storage.getTasksByUserId(userId);
+    
+    // Only generate notifications for incomplete tasks
+    const incompleteTasks = tasks.filter(task => 
+      task.status !== 'completed' && task.status !== 'submitted'
+    );
+    
+    for (const task of incompleteTasks) {
+      // Delete existing notifications for this task first to avoid duplicates
+      await storage.deleteNotificationsByTaskId(task.id);
+      
+      // Then create new notifications
+      await this.scheduleNotificationsForTask(task);
+    }
+    
+    console.log(`Generated notifications for ${incompleteTasks.length} tasks for user ${userId}`);
+  }
+
+  /**
    * Process pending notifications (to be called periodically)
    */
   async processPendingNotifications(): Promise<void> {
