@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronLeft, ChevronRight, Clock, Target, CalendarDays, Edit, Trash2 } from "lucide-react";
 import { Task } from "@shared/schema";
-import { formatDateTime, getPriorityColor, cn } from "@/lib/utils";
+import { formatDateTime, getPriorityColor, cn, getTaskTypeAndColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useState, useMemo } from "react";
 import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";

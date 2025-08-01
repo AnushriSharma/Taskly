@@ -70,3 +70,32 @@ export function calculateXpToNextLevel(currentXp: number): { current: number; ne
   
   return { current, next, progress };
 }
+
+export function getTaskTypeAndColor(taskTitle: string): { type: string; color: string; icon: string } {
+  const title = taskTitle.toLowerCase();
+  
+  // Check for test-related keywords
+  if (title.includes('test') || title.includes('exam') || title.includes('quiz') || title.includes('midterm') || title.includes('final')) {
+    return {
+      type: 'TEST',
+      color: 'bg-blue-100 text-blue-800 border-blue-200',
+      icon: 'text-blue-600'
+    };
+  }
+  
+  // Check for assignment deadline keywords
+  if (title.includes('deadline') || title.includes('due') || title.includes('submission')) {
+    return {
+      type: 'DEADLINE',
+      color: 'bg-red-100 text-red-800 border-red-200',
+      icon: 'text-red-600'
+    };
+  }
+  
+  // Default to assignment (purple)
+  return {
+    type: 'ASSIGNMENT',
+    color: 'bg-purple-100 text-purple-800 border-purple-200',
+    icon: 'text-purple-600'
+  };
+}

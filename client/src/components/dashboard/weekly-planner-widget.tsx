@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { CalendarDays, ArrowRight, Clock, Target, Edit3, Play, BookOpen, CheckCircle, Circle, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import { Task } from "@shared/schema";
-import { formatTime, getPriorityColor, cn } from "@/lib/utils";
+import { formatTime, getPriorityColor, cn, getTaskTypeAndColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
@@ -228,7 +228,8 @@ export default function WeeklyPlannerWidget() {
 
   const getItemIcon = (item: any) => {
     if (item.type === 'task') {
-      return <Target className="h-3 w-3 text-red-600" />;
+      const taskInfo = getTaskTypeAndColor(item.title);
+      return <Target className={`h-3 w-3 ${taskInfo.icon}`} />;
     }
 
     switch (item.sessionType) {
@@ -241,7 +242,8 @@ export default function WeeklyPlannerWidget() {
 
   const getItemBadgeColor = (item: any) => {
     if (item.type === 'task') {
-      return 'bg-red-100 text-red-800 border-red-200';
+      const taskInfo = getTaskTypeAndColor(item.title);
+      return taskInfo.color;
     }
 
     // If it's a start session that has been started, show as work
@@ -259,7 +261,8 @@ export default function WeeklyPlannerWidget() {
 
   const getItemBadgeText = (item: any) => {
     if (item.type === 'task') {
-      return 'ASSIGNMENT';
+      const taskInfo = getTaskTypeAndColor(item.title);
+      return taskInfo.type;
     }
 
     // If it's a start session that has been started, show as WORKING
