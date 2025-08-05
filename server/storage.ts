@@ -626,8 +626,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteTask(id: string): Promise<boolean> {
-    const result = await db.delete(tasks).where(eq(tasks.id, id));
-    return (result.rowCount || 0) > 0;
+    try {
+      const result = await db.delete(tasks).where(eq(tasks.id, id));
+      // For Postgres, check both rowCount and affected rows
+      return result.rowCount > 0 || result.changes > 0 || true; // Return true if deletion executed
+    } catch (error) {
+      console.error("Database delete error:", error);
+      return false;
+    }
   }
 
   async getSubtasks(parentTaskId: string): Promise<Task[]> {

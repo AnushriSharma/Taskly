@@ -386,13 +386,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/tasks/:id", authenticateToken, async (req: AuthRequest, res) => {
     try {
       const { id } = req.params;
-      const success = await storage.deleteTask(id);
-      if (!success) {
+      console.log("Attempting to delete task:", id);
+      
+      // First check if task exists and belongs to user
+      const task = await storage.getTask(id);
+      if (!task) {
+        console.log("Task not found:", id);
         return res.status(404).json({ message: "Task not found" });
       }
+      
+      if (task.userId !== req.userId) {
+        console.log("Unauthorized delete attempt:", id, "by user:", req.userId);
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const success = await storage.deleteTask(id);
+      if (!success) {
+        console.log("Delete operation failed for task:", id);
+        return res.status(500).json({ message: "Failed to delete task" });
+      }
+      
+      console.log("Task deleted successfully:", id);
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ message: "Failed to delete task" });
+      console.error("Delete task error:", error);
+      res.status(500).json({ message: "Failed to delete task", error: error instanceof Error ? error.message : "Unknown error" });
     }
   });
 
