@@ -627,9 +627,14 @@ export class DatabaseStorage implements IStorage {
 
   async deleteTask(id: string): Promise<boolean> {
     try {
+      console.log("Attempting to delete task from database:", id);
       const result = await db.delete(tasks).where(eq(tasks.id, id));
-      // For Postgres, check both rowCount and affected rows
-      return result.rowCount > 0 || result.changes > 0 || true; // Return true if deletion executed
+      console.log("Delete result:", result);
+      
+      // Check if any rows were affected
+      const wasDeleted = result.rowCount > 0;
+      console.log("Task deletion successful:", wasDeleted);
+      return wasDeleted;
     } catch (error) {
       console.error("Database delete error:", error);
       return false;
