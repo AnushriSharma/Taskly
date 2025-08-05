@@ -51,6 +51,7 @@ export default function WeeklyPlannerWidget() {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
       toast({
         title: "Task deleted",
         description: "The task has been removed successfully.",
@@ -199,6 +200,7 @@ export default function WeeklyPlannerWidget() {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
     },
     onError: () => {
       toast({

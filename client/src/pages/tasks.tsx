@@ -9,6 +9,7 @@ import { Plus, Filter, Edit, Trash2 } from "lucide-react";
 import { Task, Course } from "@shared/schema";
 import { formatDateTime, getPriorityColor, getTaskStatusColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import QuickAddTask from "@/components/modals/quick-add-task";
 import EditTask from "@/components/modals/edit-task";
 
@@ -20,12 +21,13 @@ export default function Tasks() {
   const [courseFilter, setCourseFilter] = useState("all");
   
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: tasks, isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
   });
 
-  const { data: courses } = useQuery({
+  const { data: courses } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
   });
 
@@ -38,6 +40,7 @@ export default function Tasks() {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
     },
   });
 
@@ -48,6 +51,19 @@ export default function Tasks() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/courses"] });
+      toast({
+        title: "Task deleted", 
+        description: "The task has been removed successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete task. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
