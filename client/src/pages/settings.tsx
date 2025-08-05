@@ -1,4 +1,3 @@
-
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,11 +7,11 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { User } from "@shared/schema";
-import { Settings as SettingsIcon, User as UserIcon, Bell, Palette } from "lucide-react";
+import { Settings as SettingsIcon, User as UserIcon, Palette } from "lucide-react";
 
 export default function Settings() {
   const { logout } = useAuth();
-  
+
   const { data: user } = useQuery<User>({
     queryKey: ["/api/user"],
   });
@@ -51,10 +50,10 @@ export default function Settings() {
                 </div>
               </div>
               <div className="flex items-center space-x-2">
-                <img 
-                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=100&h=100" 
-                  alt="Profile" 
-                  className="w-12 h-12 rounded-full object-cover" 
+                <img
+                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=100&h=100"
+                  alt="Profile"
+                  className="w-12 h-12 rounded-full object-cover"
                 />
                 <div>
                   <p className="text-sm font-medium">Profile Picture</p>
@@ -62,41 +61,6 @@ export default function Settings() {
                 </div>
               </div>
               <Button className="w-full md:w-auto">Save Changes</Button>
-            </CardContent>
-          </Card>
-
-          {/* Notification Settings */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center space-x-2">
-                <Bell className="h-5 w-5 text-primary" />
-                <h3 className="text-lg font-semibold text-gray-900">Notifications</h3>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Task Due Reminders</p>
-                  <p className="text-sm text-gray-500">Get notified when tasks are due soon</p>
-                </div>
-                <Switch defaultChecked />
-              </div>
-              <Separator />
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Assignment Deadline Alerts</p>
-                  <p className="text-sm text-gray-500">Receive alerts for upcoming assignment deadlines</p>
-                </div>
-                <Switch defaultChecked />
-              </div>
-              <Separator />
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Achievement Notifications</p>
-                  <p className="text-sm text-gray-500">Get notified when you unlock new achievements</p>
-                </div>
-                <Switch defaultChecked />
-              </div>
             </CardContent>
           </Card>
 

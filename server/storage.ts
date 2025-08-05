@@ -1,7 +1,7 @@
-import { 
-  type User, 
-  type InsertUser, 
-  type Course, 
+import {
+  type User,
+  type InsertUser,
+  type Course,
   type InsertCourse,
   type Task,
   type InsertTask,
@@ -19,7 +19,7 @@ import {
   notifications
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, sql, isNull } from "drizzle-orm";
+import { eq, sql, isNull, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 
@@ -56,16 +56,6 @@ export interface IStorage {
   createSyllabus(syllabus: InsertSyllabus): Promise<Syllabus>;
   getSyllabus(id: string): Promise<Syllabus | undefined>;
 
-  // Notification methods
-  getNotificationsByUserId(userId: string): Promise<Notification[]>;
-  createNotification(notification: InsertNotification): Promise<Notification>;
-  markNotificationAsRead(id: string): Promise<boolean>;
-  markNotificationAsSent(id: string): Promise<boolean>;
-  getPendingNotifications(): Promise<Notification[]>;
-  deleteNotificationsByTaskId(taskId: string): Promise<boolean>;
-  deleteNotification(id: string): Promise<boolean>;
-  getAllNotifications(): Promise<Notification[]>;
-  getAllTasks(): Promise<Task[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -74,65 +64,9 @@ export class MemStorage implements IStorage {
   private tasks: Map<string, Task> = new Map();
   private achievements: Map<string, Achievement> = new Map();
   private syllabi: Map<string, Syllabus> = new Map();
-  private notifications: Map<string, Notification> = new Map();
 
   // Notification methods (stubbed for MemStorage)
-  async getNotificationsByUserId(userId: string): Promise<Notification[]> {
-    return Array.from(this.notifications.values()).filter(n => n.userId === userId);
-  }
 
-  async createNotification(notification: InsertNotification): Promise<Notification> {
-    const newNotification: Notification = {
-      id: randomUUID(),
-      ...notification,
-      isRead: notification.isRead ?? false,
-      createdAt: new Date(),
-      sentAt: null,
-    };
-    this.notifications.set(newNotification.id, newNotification);
-    return newNotification;
-  }
-
-  async markNotificationAsRead(id: string): Promise<boolean> {
-    const notification = this.notifications.get(id);
-    if (notification) {
-      notification.isRead = true;
-      return true;
-    }
-    return false;
-  }
-
-  async markNotificationAsSent(id: string): Promise<boolean> {
-    const notification = this.notifications.get(id);
-    if (notification) {
-      notification.sentAt = new Date();
-      return true;
-    }
-    return false;
-  }
-
-  async getPendingNotifications(): Promise<Notification[]> {
-    const now = new Date();
-    return Array.from(this.notifications.values()).filter(
-      n => !n.sentAt && n.scheduledFor <= now
-    );
-  }
-
-  async deleteNotificationsByTaskId(taskId: string): Promise<boolean> {
-    const toDelete = Array.from(this.notifications.values()).filter(n => n.taskId === taskId);
-    for (const notification of toDelete) {
-      this.notifications.delete(notification.id);
-    }
-    return toDelete.length > 0;
-  }
-
-  async deleteNotification(id: string): Promise<boolean> {
-    return this.notifications.delete(id);
-  }
-
-  async getAllNotifications(): Promise<Notification[]> {
-    return Array.from(this.notifications.values());
-  }
 
   async getAllTasks(): Promise<Task[]> {
     return Array.from(this.tasks.values());
@@ -416,16 +350,16 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { 
+    const user: User = {
       ...insertUser,
       major: insertUser.major || null,
       courseCount: insertUser.courseCount || null,
-      id, 
+      id,
       level: 1,
       xp: 0,
       studyStreak: 0,
       darkMode: false,
-      createdAt: new Date() 
+      createdAt: new Date()
     };
     this.users.set(id, user);
     return user;
@@ -450,13 +384,13 @@ export class MemStorage implements IStorage {
 
   async createCourse(insertCourse: InsertCourse): Promise<Course> {
     const id = randomUUID();
-    const course: Course = { 
+    const course: Course = {
       ...insertCourse,
       color: insertCourse.color || "#6366F1",
       totalAssignments: insertCourse.totalAssignments || 0,
       completedAssignments: insertCourse.completedAssignments || 0,
-      id, 
-      createdAt: new Date() 
+      id,
+      createdAt: new Date()
     };
     this.courses.set(id, course);
     return course;
@@ -496,14 +430,14 @@ export class MemStorage implements IStorage {
       }
 
       const id = randomUUID();
-      const task: Task = { 
+      const task: Task = {
         ...insertTask,
         courseId: insertTask.courseId || null,
         description: insertTask.description || null,
         priority: insertTask.priority || "medium",
         status: insertTask.status || "not_started",
         xpReward: insertTask.xpReward || 15,
-        id, 
+        id,
         createdAt: new Date(),
         completedAt: null,
       };
@@ -556,12 +490,12 @@ export class MemStorage implements IStorage {
 
   async createAchievement(insertAchievement: InsertAchievement): Promise<Achievement> {
     const id = randomUUID();
-    const achievement: Achievement = { 
+    const achievement: Achievement = {
       ...insertAchievement,
       icon: insertAchievement.icon || "fas fa-trophy",
       xpAwarded: insertAchievement.xpAwarded || 0,
-      id, 
-      unlockedAt: new Date() 
+      id,
+      unlockedAt: new Date()
     };
     this.achievements.set(id, achievement);
     return achievement;
@@ -574,12 +508,12 @@ export class MemStorage implements IStorage {
 
   async createSyllabus(insertSyllabus: InsertSyllabus): Promise<Syllabus> {
     const id = randomUUID();
-    const syllabus: Syllabus = { 
+    const syllabus: Syllabus = {
       ...insertSyllabus,
       courseId: insertSyllabus.courseId || null,
       parsedData: insertSyllabus.parsedData || null,
-      id, 
-      uploadedAt: new Date() 
+      id,
+      uploadedAt: new Date()
     };
     this.syllabi.set(id, syllabus);
     return syllabus;
@@ -732,55 +666,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Notification methods
-  async getNotificationsByUserId(userId: string): Promise<Notification[]> {
-    return await db.select().from(notifications).where(eq(notifications.userId, userId));
-  }
 
-  async createNotification(insertNotification: InsertNotification): Promise<Notification> {
-    const [notification] = await db
-      .insert(notifications)
-      .values(insertNotification)
-      .returning();
-    return notification;
-  }
-
-  async markNotificationAsRead(id: string): Promise<boolean> {
-    const result = await db
-      .update(notifications)
-      .set({ isRead: true })
-      .where(eq(notifications.id, id));
-    return (result.rowCount || 0) > 0;
-  }
-
-  async markNotificationAsSent(id: string): Promise<boolean> {
-    const result = await db
-      .update(notifications)
-      .set({ sentAt: new Date() })
-      .where(eq(notifications.id, id));
-    return (result.rowCount || 0) > 0;
-  }
-
-  async getPendingNotifications(): Promise<Notification[]> {
-    const now = new Date();
-    return await db
-      .select()
-      .from(notifications)
-      .where(isNull(notifications.sentAt));
-  }
-
-  async deleteNotificationsByTaskId(taskId: string): Promise<boolean> {
-    const result = await db.delete(notifications).where(eq(notifications.taskId, taskId));
-    return (result.rowCount || 0) > 0;
-  }
-
-  async deleteNotification(id: string): Promise<boolean> {
-    const result = await db.delete(notifications).where(eq(notifications.id, id));
-    return (result.rowCount || 0) > 0;
-  }
-
-  async getAllNotifications(): Promise<Notification[]> {
-    return await db.select().from(notifications);
-  }
 
   async getAllTasks(): Promise<Task[]> {
     return await db.select().from(tasks);

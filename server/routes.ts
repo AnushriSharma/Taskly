@@ -201,12 +201,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const updates = req.body;
       console.log("Updating user profile:", req.userId, updates);
-      
+
       const updatedUser = await storage.updateUser(req.userId!, updates);
       if (!updatedUser) {
         return res.status(404).json({ message: "User not found" });
       }
-      
+
       // Don't send password to frontend
       const { password, ...userWithoutPassword } = updatedUser;
       res.json(userWithoutPassword);
@@ -320,15 +320,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log("Task created successfully:", { id: task.id, title: task.title });
-      
-      // Schedule notifications for the new task
-      try {
-        await notificationService.scheduleNotificationsForTask(task);
-        console.log("Notifications scheduled for task:", task.title);
-      } catch (error) {
-        console.error("Failed to schedule notifications:", error);
-      }
-      
+
       res.status(201).json(task);
     } catch (error) {
       console.error("Task creation error:", error);
@@ -369,14 +361,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Task not found" });
       }
 
-      // Update notifications if task details changed
-      try {
-        await notificationService.updateNotificationsForTask(task);
-        console.log("Notifications updated for task:", task.title);
-      } catch (error) {
-        console.error("Failed to update notifications:", error);
-      }
-
       // Award XP if task is completed
       if (updates.status === "completed") {
         const user = await storage.getUser(req.userId!);
@@ -402,15 +386,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/tasks/:id", authenticateToken, async (req: AuthRequest, res) => {
     try {
       const { id } = req.params;
-      
-      // Clean up notifications first
-      try {
-        await notificationService.deleteNotificationsForTask(id);
-        console.log("Notifications cleaned up for deleted task:", id);
-      } catch (error) {
-        console.error("Failed to clean up notifications:", error);
-      }
-      
       const success = await storage.deleteTask(id);
       if (!success) {
         return res.status(404).json({ message: "Task not found" });
@@ -437,74 +412,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Check for missing achievements on every fetch (one-time migration)
       await checkAndUnlockAchievements(req.userId!, null);
-      
+
       const achievements = await storage.getAchievementsByUserId(req.userId!);
       res.json(achievements);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch achievements" });
-    }
-  });
-
-  // Notification routes (protected)
-  app.get("/api/notifications", authenticateToken, async (req: AuthRequest, res) => {
-    try {
-      const notifications = await storage.getNotificationsByUserId(req.userId!);
-      res.json(notifications);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch notifications" });
-    }
-  });
-
-  app.get("/api/notifications/summary", authenticateToken, async (req: AuthRequest, res) => {
-    try {
-      const summary = await notificationService.getNotificationSummary(req.userId!);
-      res.json(summary);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch notification summary" });
-    }
-  });
-
-  app.patch("/api/notifications/:id/read", authenticateToken, async (req: AuthRequest, res) => {
-    try {
-      const { id } = req.params;
-      const success = await storage.markNotificationAsRead(id);
-      if (!success) {
-        return res.status(404).json({ message: "Notification not found" });
-      }
-      res.json({ success: true });
-    } catch (error) {
-      res.status(500).json({ message: "Failed to mark notification as read" });
-    }
-  });
-
-  // Process pending notifications endpoint (for testing)
-  app.post("/api/notifications/process", authenticateToken, async (req: AuthRequest, res) => {
-    try {
-      await notificationService.processPendingNotifications();
-      res.json({ message: "Pending notifications processed" });
-    } catch (error) {
-      res.status(500).json({ message: "Failed to process notifications" });
-    }
-  });
-
-  // Clean up orphaned notifications endpoint (for testing)
-  app.post("/api/notifications/cleanup", authenticateToken, async (req: AuthRequest, res) => {
-    try {
-      await notificationService.cleanupOrphanedNotifications();
-      res.json({ message: "Orphaned notifications cleaned up" });
-    } catch (error) {
-      res.status(500).json({ message: "Failed to clean up notifications" });
-    }
-  });
-
-  // Generate notifications for all tasks endpoint
-  app.post("/api/notifications/generate", authenticateToken, async (req: AuthRequest, res) => {
-    try {
-      await notificationService.generateNotificationsForAllTasks(req.userId!);
-      res.json({ message: "Notifications generated for all tasks" });
-    } catch (error) {
-      console.error("Failed to generate notifications:", error);
-      res.status(500).json({ message: "Failed to generate notifications" });
     }
   });
 
