@@ -122,14 +122,12 @@ export function useNotifications() {
 
   const markAsRead = useCallback((id: string) => {
     setLocalNotifications(prev => 
-      prev.map(n => n.id === id ? { ...n, read: true } : n)
+      prev.filter(n => n.id !== id)
     )
   }, [])
 
   const markAllAsRead = useCallback(() => {
-    setLocalNotifications(prev => 
-      prev.map(n => ({ ...n, read: true }))
-    )
+    setLocalNotifications([])
   }, [])
 
   const deleteNotification = useCallback((id: string) => {
