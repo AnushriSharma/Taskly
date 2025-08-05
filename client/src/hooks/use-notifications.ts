@@ -25,86 +25,86 @@ export function useNotifications() {
     if (!tasks.length) return
 
     const now = new Date()
-    const deadlineNotifications: Notification[] = []
-
-    tasks.forEach(task => {
-      if (task.status === 'completed' || task.status === 'submitted') return
-
-      const dueDate = new Date(task.dueDate)
-      const timeDiff = dueDate.getTime() - now.getTime()
-      const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24))
-
-      let notification: Notification | null = null
-
-      if (daysDiff === 0) {
-        // Due today
-        notification = {
-          id: `due-today-${task.id}`,
-          title: 'Assignment Due Today!',
-          message: `"${task.title}" is due today at ${dueDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-          type: 'error',
-          timestamp: now,
-          read: false
-        }
-      } else if (daysDiff === 1) {
-        // Due tomorrow
-        notification = {
-          id: `due-tomorrow-${task.id}`,
-          title: 'Assignment Due Tomorrow',
-          message: `"${task.title}" is due tomorrow at ${dueDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-          type: 'warning',
-          timestamp: now,
-          read: false
-        }
-      } else if (daysDiff > 0 && daysDiff <= 3) {
-        // Due in 2-3 days
-        notification = {
-          id: `due-soon-${task.id}`,
-          title: `Assignment Due in ${daysDiff} days`,
-          message: `"${task.title}" is due on ${dueDate.toLocaleDateString()} at ${dueDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-          type: 'info',
-          timestamp: now,
-          read: false
-        }
-      } else if (daysDiff < 0) {
-        // Overdue
-        const overdueDays = Math.abs(daysDiff)
-        notification = {
-          id: `overdue-${task.id}`,
-          title: `Assignment Overdue!`,
-          message: `"${task.title}" was due ${overdueDays} day${overdueDays > 1 ? 's' : ''} ago`,
-          type: 'error',
-          timestamp: now,
-          read: false
-        }
-      }
-
-      if (notification) {
-        deadlineNotifications.push(notification)
-      }
-    })
-
-    // Update local notifications with deadline notifications, preserving read status
+    
     setLocalNotifications(prev => {
-      // Create a map of existing notification read statuses
-      const existingReadStatuses = new Map<string, boolean>()
+      // Create a map of existing notifications by ID
+      const existingNotifications = new Map<string, Notification>()
       prev.forEach(n => {
-        existingReadStatuses.set(n.id, n.read)
+        existingNotifications.set(n.id, n)
       })
 
-      // Remove old deadline notifications
+      // Generate notifications only for tasks that don't already have them or are new
+      const newDeadlineNotifications: Notification[] = []
+      
+      tasks.forEach(task => {
+        if (task.status === 'completed' || task.status === 'submitted') return
+
+        const dueDate = new Date(task.dueDate)
+        const timeDiff = dueDate.getTime() - now.getTime()
+        const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24))
+
+        let notificationId: string
+        let notification: Notification | null = null
+
+        if (daysDiff === 0) {
+          notificationId = `due-today-${task.id}`
+          notification = {
+            id: notificationId,
+            title: 'Assignment Due Today!',
+            message: `"${task.title}" is due today at ${dueDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+            type: 'error',
+            timestamp: now,
+            read: false
+          }
+        } else if (daysDiff === 1) {
+          notificationId = `due-tomorrow-${task.id}`
+          notification = {
+            id: notificationId,
+            title: 'Assignment Due Tomorrow',
+            message: `"${task.title}" is due tomorrow at ${dueDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+            type: 'warning',
+            timestamp: now,
+            read: false
+          }
+        } else if (daysDiff > 0 && daysDiff <= 3) {
+          notificationId = `due-soon-${task.id}`
+          notification = {
+            id: notificationId,
+            title: `Assignment Due in ${daysDiff} days`,
+            message: `"${task.title}" is due on ${dueDate.toLocaleDateString()} at ${dueDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+            type: 'info',
+            timestamp: now,
+            read: false
+          }
+        } else if (daysDiff < 0) {
+          notificationId = `overdue-${task.id}`
+          notification = {
+            id: notificationId,
+            title: `Assignment Overdue!`,
+            message: `"${task.title}" was due ${Math.abs(daysDiff)} day${Math.abs(daysDiff) > 1 ? 's' : ''} ago`,
+            type: 'error',
+            timestamp: now,
+            read: false
+          }
+        }
+
+        if (notification) {
+          // If this notification already exists, preserve its read status and timestamp
+          const existingNotification = existingNotifications.get(notification.id)
+          if (existingNotification) {
+            notification.read = existingNotification.read
+            notification.timestamp = existingNotification.timestamp
+          }
+          newDeadlineNotifications.push(notification)
+        }
+      })
+
+      // Keep non-deadline notifications and replace deadline notifications
       const nonDeadlineNotifications = prev.filter(n => 
         !n.id.startsWith('due-') && !n.id.startsWith('overdue-')
       )
 
-      // Preserve read status for deadline notifications that already existed
-      const preservedDeadlineNotifications = deadlineNotifications.map(notification => ({
-        ...notification,
-        read: existingReadStatuses.get(notification.id) || false
-      }))
-
-      // Add new deadline notifications with preserved read status
-      return [...preservedDeadlineNotifications, ...nonDeadlineNotifications]
+      return [...newDeadlineNotifications, ...nonDeadlineNotifications]
     })
   }, [tasks])
 
