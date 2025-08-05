@@ -346,6 +346,7 @@ export class MemStorage implements IStorage {
       {
         id: "1",
         userId: "user-1",
+        taskId: "psych-research-paper",
         title: "Task Due Soon",
         message: "Your assignment 'Research Paper' is due in 2 hours",
         type: "warning",
@@ -355,6 +356,7 @@ export class MemStorage implements IStorage {
       {
         id: "2",
         userId: "user-1",
+        taskId: null,
         title: "Study Streak",
         message: "Congratulations! You've maintained a 7-day study streak",
         type: "success",
@@ -364,6 +366,7 @@ export class MemStorage implements IStorage {
       {
         id: "3",
         userId: "user-1",
+        taskId: null,
         title: "New Course Added",
         message: "Your syllabus for CS 101 has been successfully processed",
         type: "info",
@@ -517,6 +520,14 @@ export class MemStorage implements IStorage {
   }
 
   async deleteTask(id: string): Promise<boolean> {
+    // Delete related notifications first
+    const relatedNotifications = Array.from(this.notifications.values())
+      .filter(notification => notification.taskId === id);
+    relatedNotifications.forEach(notification => 
+      this.notifications.delete(notification.id)
+    );
+    
+    // Then delete the task
     return this.tasks.delete(id);
   }
 
@@ -573,6 +584,7 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const notification: Notification = {
       ...insertNotification,
+      taskId: insertNotification.taskId || null,
       type: insertNotification.type || "info",
       read: insertNotification.read || false,
       id,
@@ -696,7 +708,11 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log("Attempting to delete task from database:", id);
       
-      // Delete the task itself
+      // First, delete related notifications
+      await db.delete(notifications).where(eq(notifications.taskId, id));
+      console.log(`Deleted related notifications for task ${id}`);
+
+      // Then, delete the task itself
       const result = await db.delete(tasks).where(eq(tasks.id, id));
       console.log("Delete result:", result);
 

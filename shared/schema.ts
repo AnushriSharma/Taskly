@@ -68,6 +68,7 @@ export const syllabi = pgTable("syllabi", {
 export const notifications = pgTable("notifications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
+  taskId: varchar("task_id").references(() => tasks.id),
   title: text("title").notNull(),
   message: text("message").notNull(),
   type: text("type").notNull().default("info"), // info, warning, success, error
@@ -110,6 +111,7 @@ export const tasksRelations = relations(tasks, ({ one, many }) => ({
   subtasks: many(tasks, {
     relationName: "parentSubtask",
   }),
+  notifications: many(notifications),
 }));
 
 export const achievementsRelations = relations(achievements, ({ one }) => ({
@@ -134,6 +136,10 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
   user: one(users, {
     fields: [notifications.userId],
     references: [users.id],
+  }),
+  task: one(tasks, {
+    fields: [notifications.taskId],
+    references: [tasks.id],
   }),
 }));
 
