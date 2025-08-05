@@ -52,9 +52,18 @@ export default function WeeklyPlannerWidget() {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({
+        title: "Task deleted",
+        description: "The task has been removed successfully.",
+      });
     },
     onError: (error) => {
       console.error("Failed to delete task:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete task. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 

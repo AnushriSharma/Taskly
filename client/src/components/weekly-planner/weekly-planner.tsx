@@ -52,11 +52,28 @@ export default function WeeklyPlanner() {
 
   const deleteTaskMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/tasks/${id}`);
+      const response = await apiRequest("DELETE", `/api/tasks/${id}`);
+      if (!response.ok) {
+        throw new Error(`Failed to delete task: ${response.status}`);
+      }
+      return response;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({
+        title: "Task deleted",
+        description: "The task has been removed successfully.",
+      });
+    },
+    onError: (error) => {
+      console.error("Failed to delete task:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete task. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
