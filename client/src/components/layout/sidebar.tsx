@@ -39,6 +39,12 @@ export default function Sidebar() {
 
   const xpProgress = user ? calculateXpToNextLevel(user.xp) : { current: 0, next: 1000, progress: 0 };
 
+  const unreadCount = notifications.filter(n => !n.read).length
+
+  // Debug logging
+  console.log('All notifications:', notifications)
+  console.log('Unread count:', unreadCount)
+
   return (
     <aside className="w-64 bg-white shadow-lg border-r border-gray-200 flex flex-col">
       {/* Logo Section */}

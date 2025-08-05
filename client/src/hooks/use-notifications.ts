@@ -51,7 +51,7 @@ export function useNotifications() {
         notification = {
           id: `due-tomorrow-${task.id}`,
           title: 'Assignment Due Tomorrow',
-          message: `"${task.title}" is due tomorrow`,
+          message: `"${task.title}" is due tomorrow at ${dueDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
           type: 'warning',
           timestamp: now,
           read: false
@@ -61,7 +61,7 @@ export function useNotifications() {
         notification = {
           id: `due-soon-${task.id}`,
           title: `Assignment Due in ${daysDiff} days`,
-          message: `"${task.title}" is due on ${dueDate.toLocaleDateString()}`,
+          message: `"${task.title}" is due on ${dueDate.toLocaleDateString()} at ${dueDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
           type: 'info',
           timestamp: now,
           read: false
