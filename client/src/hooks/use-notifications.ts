@@ -84,14 +84,27 @@ export function useNotifications() {
       }
     })
 
-    // Update local notifications with deadline notifications
+    // Update local notifications with deadline notifications, preserving read status
     setLocalNotifications(prev => {
+      // Create a map of existing notification read statuses
+      const existingReadStatuses = new Map<string, boolean>()
+      prev.forEach(n => {
+        existingReadStatuses.set(n.id, n.read)
+      })
+
       // Remove old deadline notifications
       const nonDeadlineNotifications = prev.filter(n => 
         !n.id.startsWith('due-') && !n.id.startsWith('overdue-')
       )
-      // Add new deadline notifications
-      return [...deadlineNotifications, ...nonDeadlineNotifications]
+
+      // Preserve read status for deadline notifications that already existed
+      const preservedDeadlineNotifications = deadlineNotifications.map(notification => ({
+        ...notification,
+        read: existingReadStatuses.get(notification.id) || false
+      }))
+
+      // Add new deadline notifications with preserved read status
+      return [...preservedDeadlineNotifications, ...nonDeadlineNotifications]
     })
   }, [tasks])
 
