@@ -16,7 +16,15 @@ export function useNotifications() {
   const [localNotifications, setLocalNotifications] = useState<Notification[]>(() => {
     try {
       const saved = localStorage.getItem('taskly-notifications')
-      return saved ? JSON.parse(saved) : []
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        // Convert timestamp strings back to Date objects
+        return parsed.map((notification: any) => ({
+          ...notification,
+          timestamp: new Date(notification.timestamp)
+        }))
+      }
+      return []
     } catch {
       return []
     }

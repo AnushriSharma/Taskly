@@ -12,7 +12,7 @@ export interface Notification {
   title: string
   message: string
   type: 'success' | 'warning' | 'info' | 'error'
-  timestamp: Date
+  timestamp: Date | string
   read: boolean
 }
 
@@ -45,9 +45,10 @@ export function Notifications({
     }
   }
 
-  const formatTime = (date: Date) => {
+  const formatTime = (date: Date | string) => {
     const now = new Date()
-    const diff = now.getTime() - date.getTime()
+    const dateObj = typeof date === 'string' ? new Date(date) : date
+    const diff = now.getTime() - dateObj.getTime()
     const minutes = Math.floor(diff / 60000)
     const hours = Math.floor(diff / 3600000)
     const days = Math.floor(diff / 86400000)
