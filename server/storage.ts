@@ -19,7 +19,7 @@ import {
   notifications
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, sql, isNull, desc } from "drizzle-orm";
+import { eq, desc, and, gte, lte } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 
@@ -628,9 +628,14 @@ export class DatabaseStorage implements IStorage {
   async deleteTask(id: string): Promise<boolean> {
     try {
       console.log("Attempting to delete task from database:", id);
+      // First, delete related notifications
+      await db.delete(notifications).where(eq(notifications.taskId, id));
+      console.log(`Deleted related notifications for task ${id}`);
+
+      // Then, delete the task itself
       const result = await db.delete(tasks).where(eq(tasks.id, id));
       console.log("Delete result:", result);
-      
+
       // Check if any rows were affected
       const wasDeleted = result.rowCount > 0;
       console.log("Task deletion successful:", wasDeleted);
