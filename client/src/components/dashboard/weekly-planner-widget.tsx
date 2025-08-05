@@ -42,10 +42,9 @@ export default function WeeklyPlannerWidget() {
 
   const deleteTaskMutation = useMutation({
     mutationFn: async (id: string) => {
+      console.log("Client: Attempting to delete task:", id);
       const response = await apiRequest("DELETE", `/api/tasks/${id}`);
-      if (!response.ok) {
-        throw new Error(`Failed to delete task: ${response.status}`);
-      }
+      console.log("Client: Delete response status:", response.status);
       return response;
     },
     onSuccess: () => {
