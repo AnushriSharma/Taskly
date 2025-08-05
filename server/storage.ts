@@ -56,6 +56,12 @@ export interface IStorage {
   createSyllabus(syllabus: InsertSyllabus): Promise<Syllabus>;
   getSyllabus(id: string): Promise<Syllabus | undefined>;
 
+  // Notification methods
+  getNotificationsByUserId(userId: string): Promise<Notification[]>;
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  markNotificationAsRead(id: string): Promise<Notification | undefined>;
+  getAllTasks(): Promise<Task[]>;
+  getAllUsers(): Promise<User[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -64,8 +70,9 @@ export class MemStorage implements IStorage {
   private tasks: Map<string, Task> = new Map();
   private achievements: Map<string, Achievement> = new Map();
   private syllabi: Map<string, Syllabus> = new Map();
+  private notifications: Map<string, Notification> = new Map();
 
-  // Notification methods (stubbed for MemStorage)
+  // Notification methods
 
 
   async getAllTasks(): Promise<Task[]> {
@@ -333,6 +340,39 @@ export class MemStorage implements IStorage {
     ];
 
     achievements.forEach(achievement => this.achievements.set(achievement.id, achievement));
+
+    // Create sample notifications
+    const notifications: Notification[] = [
+      {
+        id: "1",
+        userId: "user-1",
+        title: "Task Due Soon",
+        message: "Your assignment 'Research Paper' is due in 2 hours",
+        type: "warning",
+        read: false,
+        createdAt: new Date("2025-08-05T20:39:15.273Z"),
+      },
+      {
+        id: "2",
+        userId: "user-1",
+        title: "Study Streak",
+        message: "Congratulations! You've maintained a 7-day study streak",
+        type: "success",
+        read: false,
+        createdAt: new Date("2025-08-05T19:09:15.273Z"),
+      },
+      {
+        id: "3",
+        userId: "user-1",
+        title: "New Course Added",
+        message: "Your syllabus for CS 101 has been successfully processed",
+        type: "info",
+        read: true,
+        createdAt: new Date("2025-08-04T21:09:15.273Z"),
+      },
+    ];
+
+    notifications.forEach(notification => this.notifications.set(notification.id, notification));
   }
 
   // User methods
@@ -433,6 +473,7 @@ export class MemStorage implements IStorage {
       const task: Task = {
         ...insertTask,
         courseId: insertTask.courseId || null,
+        parentTaskId: insertTask.parentTaskId || null,
         description: insertTask.description || null,
         priority: insertTask.priority || "medium",
         status: insertTask.status || "not_started",
@@ -521,6 +562,32 @@ export class MemStorage implements IStorage {
 
   async getSyllabus(id: string): Promise<Syllabus | undefined> {
     return this.syllabi.get(id);
+  }
+
+  // Notification methods
+  async getNotificationsByUserId(userId: string): Promise<Notification[]> {
+    return Array.from(this.notifications.values()).filter(notification => notification.userId === userId);
+  }
+
+  async createNotification(insertNotification: InsertNotification): Promise<Notification> {
+    const id = randomUUID();
+    const notification: Notification = {
+      ...insertNotification,
+      type: insertNotification.type || "info",
+      read: insertNotification.read || false,
+      id,
+      createdAt: new Date()
+    };
+    this.notifications.set(id, notification);
+    return notification;
+  }
+
+  async markNotificationAsRead(id: string): Promise<Notification | undefined> {
+    const notification = this.notifications.get(id);
+    if (!notification) return undefined;
+    const updatedNotification = { ...notification, read: true };
+    this.notifications.set(id, updatedNotification);
+    return updatedNotification;
   }
 
   // Get all users (for notification service)
@@ -628,16 +695,13 @@ export class DatabaseStorage implements IStorage {
   async deleteTask(id: string): Promise<boolean> {
     try {
       console.log("Attempting to delete task from database:", id);
-      // First, delete related notifications
-      await db.delete(notifications).where(eq(notifications.taskId, id));
-      console.log(`Deleted related notifications for task ${id}`);
-
-      // Then, delete the task itself
+      
+      // Delete the task itself
       const result = await db.delete(tasks).where(eq(tasks.id, id));
       console.log("Delete result:", result);
 
       // Check if any rows were affected
-      const wasDeleted = result.rowCount > 0;
+      const wasDeleted = (result.rowCount || 0) > 0;
       console.log("Task deletion successful:", wasDeleted);
       return wasDeleted;
     } catch (error) {
@@ -682,7 +746,26 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Notification methods
+  async getNotificationsByUserId(userId: string): Promise<Notification[]> {
+    return await db.select().from(notifications).where(eq(notifications.userId, userId));
+  }
 
+  async createNotification(insertNotification: InsertNotification): Promise<Notification> {
+    const [notification] = await db
+      .insert(notifications)
+      .values(insertNotification)
+      .returning();
+    return notification;
+  }
+
+  async markNotificationAsRead(id: string): Promise<Notification | undefined> {
+    const [notification] = await db
+      .update(notifications)
+      .set({ read: true })
+      .where(eq(notifications.id, id))
+      .returning();
+    return notification || undefined;
+  }
 
   async getAllTasks(): Promise<Task[]> {
     return await db.select().from(tasks);

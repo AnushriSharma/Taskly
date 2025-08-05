@@ -29,11 +29,11 @@ export const courses = pgTable("courses", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const tasks: any = pgTable("tasks", {
+export const tasks = pgTable("tasks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
   courseId: varchar("course_id").references(() => courses.id),
-  parentTaskId: varchar("parent_task_id").references((): any => tasks.id),
+  parentTaskId: varchar("parent_task_id"),
   title: text("title").notNull(),
   description: text("description"),
   dueDate: timestamp("due_date").notNull(),
@@ -65,12 +65,23 @@ export const syllabi = pgTable("syllabi", {
   uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
 });
 
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  type: text("type").notNull().default("info"), // info, warning, success, error
+  read: boolean("read").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   courses: many(courses),
   tasks: many(tasks),
   achievements: many(achievements),
   syllabi: many(syllabi),
+  notifications: many(notifications),
 }));
 
 export const coursesRelations = relations(courses, ({ one, many }) => ({
@@ -119,6 +130,13 @@ export const syllabiRelations = relations(syllabi, ({ one }) => ({
   }),
 }));
 
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -146,15 +164,22 @@ export const insertAchievementSchema = createInsertSchema(achievements).omit({
   unlockedAt: true,
 });
 
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type Course = typeof courses.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
 export type Achievement = typeof achievements.$inferSelect;
 export type Syllabus = typeof syllabi.$inferSelect;
+export type Notification = typeof notifications.$inferSelect;
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertCourse = z.infer<typeof insertCourseSchema>;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
 export type InsertSyllabus = z.infer<typeof insertSyllabusSchema>;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
