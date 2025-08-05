@@ -13,12 +13,28 @@ export interface Notification {
 }
 
 export function useNotifications() {
-  const [localNotifications, setLocalNotifications] = useState<Notification[]>([])
+  const [localNotifications, setLocalNotifications] = useState<Notification[]>(() => {
+    try {
+      const saved = localStorage.getItem('taskly-notifications')
+      return saved ? JSON.parse(saved) : []
+    } catch {
+      return []
+    }
+  })
 
   // Fetch tasks to generate deadline notifications
   const { data: tasks = [] } = useQuery<Task[]>({
     queryKey: ['/api/tasks'],
   })
+
+  // Persist notifications to localStorage whenever they change
+  useEffect(() => {
+    try {
+      localStorage.setItem('taskly-notifications', JSON.stringify(localNotifications))
+    } catch {
+      // Handle localStorage errors silently
+    }
+  }, [localNotifications])
 
   // Generate smart deadline notifications from tasks
   useEffect(() => {
@@ -33,7 +49,10 @@ export function useNotifications() {
         existingNotifications.set(n.id, n)
       })
 
-      // Generate notifications only for tasks that don't already have them or are new
+      // Keep track of dismissed notification IDs
+      const dismissedNotificationIds = new Set<string>()
+      
+      // Generate notifications only for tasks that don't already have them or haven't been dismissed
       const newDeadlineNotifications: Notification[] = []
       
       tasks.forEach(task => {
@@ -94,8 +113,15 @@ export function useNotifications() {
           if (existingNotification) {
             notification.read = existingNotification.read
             notification.timestamp = existingNotification.timestamp
+            newDeadlineNotifications.push(notification)
+          } else {
+            // Only add new notifications if they haven't been dismissed before
+            const dismissedKey = `dismissed-${notification.id}`
+            const wasDismissed = localStorage.getItem(dismissedKey)
+            if (!wasDismissed) {
+              newDeadlineNotifications.push(notification)
+            }
           }
-          newDeadlineNotifications.push(notification)
         }
       })
 
@@ -121,14 +147,30 @@ export function useNotifications() {
   }, [])
 
   const markAsRead = useCallback((id: string) => {
+    // Mark as dismissed in localStorage to prevent regeneration
+    try {
+      localStorage.setItem(`dismissed-${id}`, 'true')
+    } catch {
+      // Handle localStorage errors silently
+    }
+    
     setLocalNotifications(prev => 
       prev.filter(n => n.id !== id)
     )
   }, [])
 
   const markAllAsRead = useCallback(() => {
+    // Mark all current notifications as dismissed
+    localNotifications.forEach(notification => {
+      try {
+        localStorage.setItem(`dismissed-${notification.id}`, 'true')
+      } catch {
+        // Handle localStorage errors silently
+      }
+    })
+    
     setLocalNotifications([])
-  }, [])
+  }, [localNotifications])
 
   const deleteNotification = useCallback((id: string) => {
     setLocalNotifications(prev => prev.filter(n => n.id !== id))
