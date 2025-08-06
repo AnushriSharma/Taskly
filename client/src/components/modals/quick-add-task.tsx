@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/lib/auth";
-import { Course, InsertTask } from "@shared/schema";
+import { Course, InsertTask, Task } from "@shared/schema";
 import { BookOpen, FileText, Presentation, Calculator, PenTool } from "lucide-react";
 
 interface QuickAddTaskProps {
@@ -74,6 +74,7 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
     title: "",
     description: "",
     courseId: "none",
+    parentTaskId: "none",
     dueDate: "",
     priority: "medium",
     xpReward: 30,
@@ -85,6 +86,10 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
 
   const { data: courses } = useQuery<Course[]>({
     queryKey: ["/api/courses"],
+  });
+
+  const { data: tasks } = useQuery<Task[]>({
+    queryKey: ["/api/tasks"],
   });
 
   const createTaskMutation = useMutation({
@@ -132,6 +137,7 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
       title: "",
       description: "",
       courseId: "none",
+      parentTaskId: "none",
       dueDate: "",
       priority: "medium",
       xpReward: 30,
@@ -207,6 +213,7 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
       title: formData.title.trim(),
       description: formData.description.trim() || undefined,
       courseId: formData.courseId && formData.courseId !== "none" ? formData.courseId : null,
+      parentTaskId: formData.parentTaskId && formData.parentTaskId !== "none" ? formData.parentTaskId : null,
       dueDate: selectedDate,
       priority: formData.priority as "low" | "medium" | "high",
       status: "not_started",
@@ -230,6 +237,19 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
         break;
     }
     setFormData({ ...formData, priority, xpReward });
+  };
+
+  const handleParentTaskChange = (parentTaskId: string) => {
+    if (parentTaskId !== "none" && tasks) {
+      // Find the parent task and inherit its priority
+      const parentTask = tasks.find(task => task.id === parentTaskId);
+      if (parentTask) {
+        handlePriorityChange(parentTask.priority);
+        setFormData({ ...formData, parentTaskId, priority: parentTask.priority });
+        return;
+      }
+    }
+    setFormData({ ...formData, parentTaskId });
   };
 
   return (
@@ -323,6 +343,26 @@ export default function QuickAddTask({ open, onOpenChange }: QuickAddTaskProps) 
                   {courses?.map((course) => (
                     <SelectItem key={course.id} value={course.id}>
                       {course.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="parentTask">Parent Task (Optional)</Label>
+              <Select
+                value={formData.parentTaskId}
+                onValueChange={handleParentTaskChange}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="No parent task" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No parent task</SelectItem>
+                  {tasks?.filter(task => !task.parentTaskId).map((task) => (
+                    <SelectItem key={task.id} value={task.id}>
+                      {task.title}
                     </SelectItem>
                   ))}
                 </SelectContent>

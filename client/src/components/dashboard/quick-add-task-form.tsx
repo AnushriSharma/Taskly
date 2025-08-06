@@ -170,6 +170,19 @@ export default function QuickAddTaskForm() {
     setFormData({ ...formData, priority, xpReward });
   };
 
+  const handleParentTaskChange = (parentTaskId: string) => {
+    if (parentTaskId !== "none" && tasks) {
+      // Find the parent task and inherit its priority
+      const parentTask = tasks.find(task => task.id === parentTaskId);
+      if (parentTask) {
+        handlePriorityChange(parentTask.priority);
+        setFormData({ ...formData, parentTaskId, priority: parentTask.priority });
+        return;
+      }
+    }
+    setFormData({ ...formData, parentTaskId });
+  };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       <div>
@@ -220,7 +233,7 @@ export default function QuickAddTaskForm() {
         <Label htmlFor="parentTask" className="text-sm">Parent Task (Optional)</Label>
         <Select
           value={formData.parentTaskId}
-          onValueChange={(parentTaskId) => setFormData({ ...formData, parentTaskId })}
+          onValueChange={handleParentTaskChange}
         >
           <SelectTrigger className="text-sm">
             <SelectValue placeholder="No parent task" />
