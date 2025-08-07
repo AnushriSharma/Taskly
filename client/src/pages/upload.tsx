@@ -225,10 +225,28 @@ export default function Upload() {
   });
 
   const handleCreateTasks = () => {
-    if (!selectedCourse || selectedCourse === "none" || !syllabusId || selectedAssignments.length === 0) {
+    if (!selectedCourse || selectedCourse === "none") {
       toast({
-        title: "Missing information",
-        description: "Please select a course and at least one assignment.",
+        title: "Course not selected",
+        description: "Please select a course to add tasks to.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!syllabusId) {
+      toast({
+        title: "No syllabus data",
+        description: "Syllabus data is missing. Please try uploading again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (selectedAssignments.length === 0) {
+      toast({
+        title: "No assignments selected",
+        description: "Please select at least one assignment to create tasks.",
         variant: "destructive",
       });
       return;
@@ -724,7 +742,7 @@ export default function Upload() {
                     onClick={handleCreateTasks}
                     disabled={!selectedCourse || selectedCourse === "none" || selectedAssignments.length === 0 || createTasksMutation.isPending}
                   >
-                    {createTasksMutation.isPending ? "Creating..." : `Create ${selectedAssignments.length} Tasks`}
+                    {createTasksMutation.isPending ? "Creating..." : `Create ${selectedAssignments.length} Task${selectedAssignments.length !== 1 ? 's' : ''}`}
                   </Button>
                 </div>
               </div>
