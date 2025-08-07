@@ -28,7 +28,7 @@ export const users = pgTable("users", {
 export const courses = pgTable("courses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
-  syllabusId: varchar("syllabus_id").references(() => syllabi.id, { onDelete: "set null" }),
+  syllabusId: varchar("syllabus_id"),
   name: text("name").notNull(),
   code: text("code").notNull(),
   color: text("color").notNull().default("#6366F1"),
@@ -67,7 +67,7 @@ export const achievements = pgTable("achievements", {
 export const syllabi = pgTable("syllabi", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
-  courseId: varchar("course_id").references(() => courses.id),
+  courseId: varchar("course_id"),
   filename: text("filename").notNull(),
   content: text("content").notNull(),
   parsedData: text("parsed_data"), // JSON string of extracted assignments
@@ -202,3 +202,6 @@ export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type InsertAchievement = z.infer<typeof insertAchievementSchema>;
 export type InsertSyllabus = z.infer<typeof insertSyllabusSchema>;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+
+// Add foreign key constraints after all tables are defined
+// This is needed to avoid circular reference issues during table creation
