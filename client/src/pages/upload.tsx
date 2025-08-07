@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { CloudUpload, FileText, CheckCircle, Eye, Plus, Calendar, AlertCircle } from "lucide-react";
+import { CloudUpload, FileText, CheckCircle, Eye, Plus, Calendar, AlertCircle, Trash2 } from "lucide-react";
 import { Course, Syllabus } from "@shared/schema";
 
 interface ParsedAssignment {
@@ -184,6 +184,40 @@ export default function Upload() {
     onError: () => {
       toast({
         title: "Failed to create tasks",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteSyllabusMutation = useMutation({
+    mutationFn: async (syllabusId: string) => {
+      const token = localStorage.getItem("taskly_token");
+      const headers: HeadersInit = {};
+      
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      
+      const response = await fetch(`/api/syllabus/${syllabusId}`, {
+        method: "DELETE",
+        headers,
+      });
+      
+      if (!response.ok) {
+        throw new Error("Failed to delete syllabus");
+      }
+    },
+    onSuccess: () => {
+      toast({
+        title: "Syllabus deleted",
+        description: "The syllabus has been removed successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/syllabus"] });
+    },
+    onError: () => {
+      toast({
+        title: "Failed to delete syllabus",
         description: "Please try again.",
         variant: "destructive",
       });
@@ -442,6 +476,15 @@ export default function Upload() {
                         </p>
                       )}
                     </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => deleteSyllabusMutation.mutate(syllabus.id)}
+                      disabled={deleteSyllabusMutation.isPending}
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 ))}
               </div>

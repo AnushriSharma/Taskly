@@ -634,6 +634,33 @@ Description: Comprehensive final examination covering all course material
     }
   });
 
+  // Delete syllabus (protected)
+  app.delete("/api/syllabus/:id", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const { id } = req.params;
+      
+      // Check if syllabus exists and belongs to user
+      const syllabus = await storage.getSyllabus(id);
+      if (!syllabus) {
+        return res.status(404).json({ message: "Syllabus not found" });
+      }
+      
+      if (syllabus.userId !== req.userId) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const success = await storage.deleteSyllabus(id);
+      if (!success) {
+        return res.status(500).json({ message: "Failed to delete syllabus" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Delete syllabus error:", error);
+      res.status(500).json({ message: "Failed to delete syllabus" });
+    }
+  });
+
 
 
   // Stats route for dashboard (protected)

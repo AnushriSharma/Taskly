@@ -55,6 +55,7 @@ export interface IStorage {
   getSyllabusByUserId(userId: string): Promise<Syllabus[]>;
   createSyllabus(syllabus: InsertSyllabus): Promise<Syllabus>;
   getSyllabus(id: string): Promise<Syllabus | undefined>;
+  deleteSyllabus(id: string): Promise<boolean>;
 
   // Notification methods
   getNotificationsByUserId(userId: string): Promise<Notification[]>;
@@ -575,6 +576,10 @@ export class MemStorage implements IStorage {
     return this.syllabi.get(id);
   }
 
+  async deleteSyllabus(id: string): Promise<boolean> {
+    return this.syllabi.delete(id);
+  }
+
   // Notification methods
   async getNotificationsByUserId(userId: string): Promise<Notification[]> {
     return Array.from(this.notifications.values()).filter(notification => notification.userId === userId);
@@ -759,6 +764,16 @@ export class DatabaseStorage implements IStorage {
   async getSyllabus(id: string): Promise<Syllabus | undefined> {
     const [syllabus] = await db.select().from(syllabi).where(eq(syllabi.id, id));
     return syllabus || undefined;
+  }
+
+  async deleteSyllabus(id: string): Promise<boolean> {
+    try {
+      const result = await db.delete(syllabi).where(eq(syllabi.id, id));
+      return (result.rowCount || 0) > 0;
+    } catch (error) {
+      console.error("Database delete syllabus error:", error);
+      return false;
+    }
   }
 
   // Notification methods
