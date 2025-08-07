@@ -498,11 +498,14 @@ export default function WeeklyPlanner() {
                           >
                             <Edit3 className="h-3 w-3 text-gray-500" />
                           </Button>
-                          {item.type === 'task' && item.task && (
+                          {((item.type === 'task' && item.task) || (item.type === 'session' && item.sessionItem?.originalTask)) && (
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => deleteTaskMutation.mutate(item.task!.id)}
+                              onClick={() => {
+                                const taskToDelete = item.type === 'task' ? item.task : item.sessionItem?.originalTask;
+                                if (taskToDelete) deleteTaskMutation.mutate(taskToDelete.id);
+                              }}
                               disabled={deleteTaskMutation.isPending}
                               className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
                             >
