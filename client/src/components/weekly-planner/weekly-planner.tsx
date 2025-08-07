@@ -4,12 +4,11 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { CalendarDays, ArrowRight, Clock, Target, Edit3, Play, BookOpen, CheckCircle, Circle, Trash2, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CalendarDays, Target, Edit3, Trash2, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Task } from "@shared/schema";
 import { formatTime, getPriorityColor, getPriorityBackgroundColor, cn, getTaskTypeAndColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
 import EditTask from "@/components/modals/edit-task";
 import QuickAddTask from "@/components/modals/quick-add-task";
 import { getTaskDisplayTitle, hasSubtasks, getParentTaskProgress } from "@/lib/task-utils";
@@ -79,27 +78,19 @@ export default function WeeklyPlanner() {
   const weekStart = useMemo(() => getStartOfWeek(currentWeek), [currentWeek]);
   const weekEnd = useMemo(() => getEndOfWeek(currentWeek), [currentWeek]);
 
-  // Generate smart schedule for all tasks
-  const taskSchedule = useMemo(() => {
-    if (!allTasks) return {};
-    return generateWeeklySchedule(allTasks);
-  }, [allTasks]);
-
-  // Group tasks and sessions by day
+  // Group tasks by day
   const weeklyPlan = useMemo(() => {
     if (!allTasks) return {};
 
     const plan: { [key: string]: Array<{
       id: string;
-      type: 'task' | 'session';
-      task?: Task;
-      sessionItem?: TaskScheduleItem;
+      type: 'task';
+      task: Task;
       dueDate: Date;
       priority: string;
       title: string;
       description: string;
       isCompleted: boolean;
-      sessionType?: string;
     }> } = {};
 
     // Initialize all days of the week
@@ -138,46 +129,6 @@ export default function WeeklyPlanner() {
       }
     });
 
-    // Add scheduled work sessions for the week (excluding tasks already due and parent tasks with subtasks)
-    const dueTaskIds = new Set();
-    const parentTasksWithSubtasks = new Set();
-
-    // Identify tasks that are due this week
-    Object.values(plan).forEach(dayItems => {
-      dayItems.forEach(item => {
-        if (item.task) dueTaskIds.add(item.task.id);
-      });
-    });
-
-    // Identify parent tasks that have subtasks
-    allTasks.forEach(task => {
-      if (task.parentTaskId) {
-        parentTasksWithSubtasks.add(task.parentTaskId);
-      }
-    });
-
-    Object.entries(taskSchedule).forEach(([dateKey, sessionItems]) => {
-      const date = new Date(dateKey + 'T00:00:00');
-      if (date >= weekStart && date <= weekEnd && plan[dateKey]) {
-        sessionItems.forEach((sessionItem, index) => {
-          // Only add sessions for tasks that aren't already due this week 
-          // AND don't have active subtasks
-          if (!dueTaskIds.has(sessionItem.taskId) && !parentTasksWithSubtasks.has(sessionItem.taskId)) {
-            plan[dateKey].push({
-              id: `${sessionItem.taskId}-${dateKey}-${index}`,
-              type: 'session',
-              sessionItem,
-              dueDate: date,
-              priority: sessionItem.originalTask.priority,
-              title: sessionItem.description,
-              description: `${sessionItem.sessionType.toUpperCase()} session • Due: ${new Date(sessionItem.originalTask.dueDate).toLocaleDateString()}`,
-              isCompleted: false,
-              sessionType: sessionItem.sessionType
-            });
-          }
-        });
-      }
-    });
 
     // Sort items within each day by completion status, then by priority
     Object.keys(plan).forEach(dayKey => {
@@ -191,12 +142,8 @@ export default function WeeklyPlanner() {
     });
 
     return plan;
-  }, [allTasks, taskSchedule, weekStart, weekEnd]);
+  }, [allTasks, weekStart, weekEnd]);
 
-  // Track completed work sessions locally
-  const [completedSessions, setCompletedSessions] = useState<Set<string>>(new Set());
-  // Track started work sessions locally (transitioned from start to work)
-  const [startedSessions, setStartedSessions] = useState<Set<string>>(new Set());
 
   const updateTaskMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Task> }) => {
@@ -217,96 +164,29 @@ export default function WeeklyPlanner() {
     },
   });
 
-  const handleItemComplete = (item: any, completed: boolean) => {
-    if (item.type === 'task' && item.task) {
-      updateTaskMutation.mutate({
-        id: item.task.id,
-        updates: { status: completed ? "completed" : "not_started" }
-      });
-    } else if (item.type === 'session') {
-      setCompletedSessions(prev => {
-        const newSet = new Set(prev);
-        if (completed) {
-          newSet.add(item.id);
-        } else {
-          newSet.delete(item.id);
-        }
-        return newSet;
-      });
-    }
+  const handleTaskComplete = (task: Task, completed: boolean) => {
+    updateTaskMutation.mutate({
+      id: task.id,
+      updates: { status: completed ? "completed" : "not_started" }
+    });
   };
 
-  const handleSessionStart = (item: any) => {
-    if (item.type === 'session' && item.sessionType === 'start') {
-      setStartedSessions(prev => {
-        const newSet = new Set(prev);
-        newSet.add(item.id);
-        return newSet;
-      });
-      toast({
-        title: "Assignment Started",
-        description: `Started working on "${item.sessionItem.originalTask.title}"`,
-      });
-    }
+
+  const getTaskIcon = (task: Task, title: string) => {
+    const taskInfo = getTaskTypeAndColor(task.taskType || 'other', title);
+    return <Target className={`h-3 w-3 ${taskInfo.icon}`} />;
   };
 
-  const getItemIcon = (item: any) => {
-    if (item.type === 'task') {
-      const taskInfo = getTaskTypeAndColor(item.task.taskType || 'other', item.title);
-      return <Target className={`h-3 w-3 ${taskInfo.icon}`} />;
-    }
-
-    switch (item.sessionType) {
-      case 'start': return <Play className="h-3 w-3 text-green-600" />;
-      case 'work': return <BookOpen className="h-3 w-3 text-blue-600" />;
-      case 'review': return <CheckCircle className="h-3 w-3 text-yellow-600" />;
-      default: return <Circle className="h-3 w-3 text-gray-600" />;
-    }
+  const getTaskBadgeColor = (task: Task, title: string) => {
+    const taskInfo = getTaskTypeAndColor(task.taskType || 'other', title);
+    return taskInfo.color;
   };
 
-  const getItemBadgeColor = (item: any) => {
-    if (item.type === 'task') {
-      const taskInfo = getTaskTypeAndColor(item.task.taskType || 'other', item.title);
-      return taskInfo.color;
-    }
-
-    // For sessions, show assignment type instead of session type
-    if (item.type === 'session' && item.sessionItem?.originalTask) {
-      const taskInfo = getTaskTypeAndColor(item.sessionItem.originalTask.taskType || 'other', item.sessionItem.originalTask.title);
-      return taskInfo.color;
-    }
-
-    return 'bg-gray-100 text-gray-800 border-gray-200';
+  const getTaskBadgeText = (task: Task, title: string) => {
+    const taskInfo = getTaskTypeAndColor(task.taskType || 'other', title);
+    return taskInfo.type;
   };
 
-  const getItemBadgeText = (item: any) => {
-    if (item.type === 'task') {
-      const taskInfo = getTaskTypeAndColor(item.task.taskType || 'other', item.title);
-      return taskInfo.type;
-    }
-
-    // For sessions, show assignment type instead of session type
-    if (item.type === 'session' && item.sessionItem?.originalTask) {
-      const taskInfo = getTaskTypeAndColor(item.sessionItem.originalTask.taskType || 'other', item.sessionItem.originalTask.title);
-      return taskInfo.type;
-    }
-
-    return 'SESSION';
-  };
-
-  const isItemCompleted = (item: any) => {
-    if (item.type === 'task') {
-      return item.isCompleted;
-    }
-    return completedSessions.has(item.id);
-  };
-
-  const isItemStarted = (item: any) => {
-    if (item.type === 'session' && item.sessionType === 'start') {
-      return startedSessions.has(item.id);
-    }
-    return false;
-  };
 
   const navigateWeek = (direction: 'prev' | 'next') => {
     const newWeek = new Date(currentWeek);
@@ -336,9 +216,9 @@ export default function WeeklyPlanner() {
   }
 
   // Calculate totals across all days
-  const allItems = Object.values(weeklyPlan).flat();
-  const completedCount = allItems.filter(item => isItemCompleted(item)).length;
-  const totalCount = allItems.length;
+  const allTasks = Object.values(weeklyPlan).flat();
+  const completedCount = allTasks.filter(task => task.isCompleted).length;
+  const totalCount = allTasks.length;
 
   return (
     <Card>
@@ -388,7 +268,7 @@ export default function WeeklyPlanner() {
       <CardContent className="max-h-[70vh] overflow-y-auto space-y-4">
         {totalCount === 0 ? (
           <div className="text-center py-8 text-gray-500">
-            <p className="text-sm">No tasks or work sessions planned for this week</p>
+            <p className="text-sm">No tasks planned for this week</p>
           </div>
         ) : (
           Object.entries(weeklyPlan).map(([dayKey, dayItems]) => {
@@ -413,15 +293,14 @@ export default function WeeklyPlanner() {
                   </h4>
                   {isToday && <Badge className="text-xs bg-primary text-white">Today</Badge>}
                   <span className="text-xs text-gray-500 ml-auto">
-                    {dayItems.filter(item => isItemCompleted(item)).length}/{dayItems.length} completed
+                    {dayItems.filter(item => item.isCompleted).length}/{dayItems.length} completed
                   </span>
                 </div>
 
                 <div className="space-y-2 pl-3">
                   {dayItems.map(item => {
-                    const completed = isItemCompleted(item);
-                    const started = isItemStarted(item);
-                    const isOverdue = item.type === 'task' && item.dueDate < new Date() && !completed;
+                    const completed = item.isCompleted;
+                    const isOverdue = item.dueDate < new Date() && !completed;
 
                     return (
                       <div
@@ -429,43 +308,26 @@ export default function WeeklyPlanner() {
                         className={`flex items-center space-x-3 p-3 rounded-lg border transition-all ${
                           completed 
                             ? 'bg-gray-50 border-gray-200' 
-                            : started
-                            ? 'bg-blue-50 border-blue-200'
                             : isOverdue
                             ? 'bg-red-50 border-red-200'
-                            : item.type === 'task' && item.priority
-                            ? getPriorityBackgroundColor(item.priority)
-                            : 'bg-gray-50 border-gray-200'
+                            : getPriorityBackgroundColor(item.priority)
                         }`}
                       >
-                        {item.type === 'session' && item.sessionType === 'start' && !completed && !started ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleSessionStart(item)}
-                            className="h-6 w-12 text-xs bg-green-100 text-green-700 hover:bg-green-200"
-                          >
-                            START
-                          </Button>
-                        ) : (
-                          <Checkbox
-                            checked={completed}
-                            onCheckedChange={(checked) => handleItemComplete(item, !!checked)}
-                            disabled={updateTaskMutation.isPending}
-                            className="h-4 w-4"
-                          />
-                        )}
+                        <Checkbox
+                          checked={completed}
+                          onCheckedChange={(checked) => handleTaskComplete(item.task, !!checked)}
+                          disabled={updateTaskMutation.isPending}
+                          className="h-4 w-4"
+                        />
 
                         <div className="flex items-center space-x-2">
-                          {getItemIcon(item)}
-                          <Badge className={`text-xs ${getItemBadgeColor(item)}`}>
-                            {getItemBadgeText(item)}
+                          {getTaskIcon(item.task, item.title)}
+                          <Badge className={`text-xs ${getTaskBadgeColor(item.task, item.title)}`}>
+                            {getTaskBadgeText(item.task, item.title)}
                           </Badge>
-                          {item.priority && (
-                            <Badge className={getPriorityColor(item.priority)}>
-                              {item.priority.toUpperCase()}
-                            </Badge>
-                          )}
+                          <Badge className={getPriorityColor(item.priority)}>
+                            {item.priority.toUpperCase()}
+                          </Badge>
                           {isOverdue && (
                             <Badge className="bg-red-600 text-white text-xs">
                               OVERDUE
@@ -477,8 +339,6 @@ export default function WeeklyPlanner() {
                           <h5 className={`font-medium text-sm ${
                             completed 
                               ? "text-gray-500 line-through" 
-                              : started 
-                              ? "text-blue-700" 
                               : "text-gray-900"
                           }`}>
                             {item.title}
@@ -486,32 +346,26 @@ export default function WeeklyPlanner() {
                           <p className="text-xs text-gray-500 mt-1">
                             {item.description}
                           </p>
-
                         </div>
 
                         <div className="flex items-center space-x-1">
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setEditingTask(item.type === 'task' ? item.task! : item.sessionItem!.originalTask)}
+                            onClick={() => setEditingTask(item.task)}
                             className="h-6 w-6 p-0"
                           >
                             <Edit3 className="h-3 w-3 text-gray-500" />
                           </Button>
-                          {((item.type === 'task' && item.task) || (item.type === 'session' && item.sessionItem?.originalTask)) && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                const taskToDelete = item.type === 'task' ? item.task : item.sessionItem?.originalTask;
-                                if (taskToDelete) deleteTaskMutation.mutate(taskToDelete.id);
-                              }}
-                              disabled={deleteTaskMutation.isPending}
-                              className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          )}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteTaskMutation.mutate(item.task.id)}
+                            disabled={deleteTaskMutation.isPending}
+                            className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
                         </div>
                       </div>
                     );
