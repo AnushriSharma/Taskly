@@ -8,7 +8,6 @@ import { Task } from "@shared/schema";
 import { formatDateTime, getPriorityColor, cn, getTaskTypeAndColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useState, useMemo } from "react";
-import { generateWeeklySchedule, TaskScheduleItem } from "@/lib/task-scheduler";
 import EditTask from "@/components/modals/edit-task";
 import { useToast } from "@/hooks/use-toast";
 import { getTaskDisplayTitle, hasSubtasks, getParentTaskProgress } from "@/lib/task-utils";
@@ -81,22 +80,16 @@ export default function CalendarWidget() {
   const weekStart = useMemo(() => getStartOfWeek(currentWeek), [currentWeek]);
   const weekEnd = useMemo(() => getEndOfWeek(currentWeek), [currentWeek]);
 
-  // Generate smart schedule for all tasks
-  const taskSchedule = useMemo(() => {
-    if (!tasks) return {};
-    return generateWeeklySchedule(tasks);
-  }, [tasks]);
-
-  // Group tasks and scheduled items by day
+  // Group tasks by day
   const weeklyPlan = useMemo(() => {
-    const plan: { [key: string]: { dueTasks: Task[], scheduledItems: TaskScheduleItem[] } } = {};
+    const plan: { [key: string]: { dueTasks: Task[] } } = {};
 
     // Initialize all days of the week
     for (let i = 0; i < 7; i++) {
       const day = new Date(weekStart);
       day.setDate(weekStart.getDate() + i);
       const dayKey = day.toISOString().split('T')[0];
-      plan[dayKey] = { dueTasks: [], scheduledItems: [] };
+      plan[dayKey] = { dueTasks: [] };
     }
 
     // Add due tasks
@@ -112,16 +105,9 @@ export default function CalendarWidget() {
       });
     }
 
-    // Add scheduled items
-    Object.entries(taskSchedule).forEach(([dateKey, items]) => {
-      const date = new Date(dateKey + 'T00:00:00');
-      if (date >= weekStart && date <= weekEnd && plan[dateKey]) {
-        plan[dateKey].scheduledItems = items;
-      }
-    });
 
     return plan;
-  }, [tasks, taskSchedule, weekStart, weekEnd]);
+  }, [tasks, weekStart, weekEnd]);
 
   const handleTaskComplete = (taskId: string, completed: boolean) => {
     updateTaskMutation.mutate({
@@ -142,40 +128,6 @@ export default function CalendarWidget() {
     return `${startStr} - ${endStr}`;
   };
 
-  const getSessionIcon = (sessionType: string) => {
-    switch (sessionType) {
-      case 'start': return <Target className="h-3 w-3" />;
-      case 'work': return <Clock className="h-3 w-3" />;
-      case 'review': return <Target className="h-3 w-3" />;
-      case 'due': return <CalendarDays className="h-3 w-3" />;
-      default: return <Clock className="h-3 w-3" />;
-    }
-  };
-
-  const getSessionColor = (sessionType: string, originalTask: Task, currentDate: Date) => {
-    const dueDate = new Date(originalTask.dueDate);
-    const isDueDate = currentDate.toDateString() === dueDate.toDateString();
-    
-    if (isDueDate) {
-      // On due date, use specific colors
-      switch (sessionType) {
-        case 'start': return 'bg-green-100 text-green-800 border-green-200';
-        case 'work': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-        case 'review': return 'bg-red-100 text-red-800 border-red-200';
-        case 'due': return 'bg-red-100 text-red-800 border-red-200';
-        default: return 'bg-gray-100 text-gray-800 border-gray-200';
-      }
-    } else {
-      // Leading up to due date, keep start assignments green and work activities yellow
-      switch (sessionType) {
-        case 'start': return 'bg-green-100 text-green-800 border-green-200';
-        case 'work': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-        case 'review': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-        case 'due': return 'bg-red-100 text-red-800 border-red-200';
-        default: return 'bg-gray-100 text-gray-800 border-gray-200';
-      }
-    }
-  };
 
   if (isLoading) {
     return (
@@ -220,7 +172,7 @@ export default function CalendarWidget() {
             const dayDate = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
             const isToday = date.toDateString() === new Date().toDateString();
 
-            const hasItems = dayPlan.dueTasks.length > 0 || dayPlan.scheduledItems.length > 0;
+            const hasItems = dayPlan.dueTasks.length > 0;
 
             return (
               <div key={dayKey} className={cn(
@@ -238,7 +190,7 @@ export default function CalendarWidget() {
                 </div>
 
                 {!hasItems ? (
-                  <p className="text-sm text-gray-500 italic">No tasks or work sessions</p>
+                  <p className="text-sm text-gray-500 italic">No tasks scheduled</p>
                 ) : (
                   <div className="space-y-3">
                     {/* Due Tasks */}
@@ -268,6 +220,9 @@ export default function CalendarWidget() {
                                 {task.title}
                               </p>
                               <div className="flex items-center space-x-2 mt-1">
+                                <Badge className={getTaskTypeAndColor(task.taskType || 'other', task.title).color}>
+                                  {getTaskTypeAndColor(task.taskType || 'other', task.title).type}
+                                </Badge>
                                 <Badge className="bg-red-600 text-white text-xs">
                                   DUE
                                 </Badge>
@@ -275,7 +230,7 @@ export default function CalendarWidget() {
                                   {new Date(task.dueDate).toLocaleTimeString("en-US", { 
                                     hour: "numeric", 
                                     minute: "2-digit" 
-                                  })} • +{task.xpReward}
+                                  })} • +{task.xpReward} XP
                                 </span>
                               </div>
                             </div>
@@ -304,42 +259,6 @@ export default function CalendarWidget() {
                       </div>
                     )}
 
-                    {/* Scheduled Work Sessions */}
-                    {dayPlan.scheduledItems.length > 0 && (
-                      <div className="space-y-2">
-                        <h5 className="text-xs font-semibold text-blue-700 flex items-center">
-                          <Clock className="h-3 w-3 mr-1" />
-                          RECOMMENDED WORK
-                        </h5>
-                        {dayPlan.scheduledItems.map((item, index) => {
-                          const sessionColor = getSessionColor(item.sessionType, item.originalTask, date);
-                          return (
-                            <div
-                              key={`scheduled-${item.taskId}-${index}`}
-                              className={`flex items-center space-x-3 p-2 rounded border ${sessionColor}`}
-                            >
-                              <div className="flex items-center space-x-1">
-                                {getSessionIcon(item.sessionType)}
-                              </div>
-
-                              <div className="flex-1">
-                                <p className="text-sm font-medium text-gray-900">
-                                  {item.description}
-                                </p>
-                                <div className="flex items-center space-x-2 mt-1">
-                                  <Badge className={`text-xs ${sessionColor}`}>
-                                    {item.sessionType.toUpperCase()}
-                                  </Badge>
-                                  <span className="text-xs text-gray-500">
-                                    {item.originalTask.priority} priority • Due {new Date(item.originalTask.dueDate).toLocaleDateString()}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
