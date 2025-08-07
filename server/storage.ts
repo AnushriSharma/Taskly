@@ -63,6 +63,8 @@ export interface IStorage {
   markNotificationAsRead(id: string): Promise<Notification | undefined>;
   getAllTasks(): Promise<Task[]>;
   getAllUsers(): Promise<User[]>;
+  deleteTasksBySyllabusId(syllabusId: string): Promise<number>;
+  deleteCoursesBySyllabusId(syllabusId: string): Promise<number>;
 }
 
 export class MemStorage implements IStorage {
@@ -580,6 +582,18 @@ export class MemStorage implements IStorage {
     return this.syllabi.delete(id);
   }
 
+  async deleteTasksBySyllabusId(syllabusId: string): Promise<number> {
+    const tasksToDelete = Array.from(this.tasks.values()).filter(task => task.syllabusId === syllabusId);
+    tasksToDelete.forEach(task => this.tasks.delete(task.id));
+    return tasksToDelete.length;
+  }
+
+  async deleteCoursesBySyllabusId(syllabusId: string): Promise<number> {
+    const coursesToDelete = Array.from(this.courses.values()).filter(course => course.syllabusId === syllabusId);
+    coursesToDelete.forEach(course => this.courses.delete(course.id));
+    return coursesToDelete.length;
+  }
+
   // Notification methods
   async getNotificationsByUserId(userId: string): Promise<Notification[]> {
     return Array.from(this.notifications.values()).filter(notification => notification.userId === userId);
@@ -782,6 +796,16 @@ export class DatabaseStorage implements IStorage {
       return result.rowCount || 0;
     } catch (error) {
       console.error("Database delete tasks by syllabus error:", error);
+      return 0;
+    }
+  }
+
+  async deleteCoursesBySyllabusId(syllabusId: string): Promise<number> {
+    try {
+      const result = await db.delete(courses).where(eq(courses.syllabusId, syllabusId));
+      return result.rowCount || 0;
+    } catch (error) {
+      console.error("Database delete courses by syllabus error:", error);
       return 0;
     }
   }

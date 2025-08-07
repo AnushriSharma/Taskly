@@ -28,6 +28,7 @@ export const users = pgTable("users", {
 export const courses = pgTable("courses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
+  syllabusId: varchar("syllabus_id").references(() => syllabi.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   code: text("code").notNull(),
   color: text("color").notNull().default("#6366F1"),

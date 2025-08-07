@@ -257,6 +257,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const courseData = insertCourseSchema.parse({
         ...req.body,
         userId: req.userId!,
+        syllabusId: req.body.syllabusId || null,
       });
       const course = await storage.createCourse(courseData);
       res.status(201).json(course);
@@ -654,6 +655,11 @@ Description: Comprehensive final examination covering all course material
       console.log("Deleting tasks associated with syllabus:", id);
       const deletedTasksCount = await storage.deleteTasksBySyllabusId(id);
       console.log(`Deleted ${deletedTasksCount} tasks associated with syllabus ${id}`);
+
+      // Delete courses that were created from this syllabus
+      console.log("Deleting courses associated with syllabus:", id);
+      const deletedCoursesCount = await storage.deleteCoursesBySyllabusId(id);
+      console.log(`Deleted ${deletedCoursesCount} courses associated with syllabus ${id}`);
 
       // Then delete the syllabus itself
       const success = await storage.deleteSyllabus(id);
