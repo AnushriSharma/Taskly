@@ -262,6 +262,30 @@ export default function Upload() {
     );
   };
 
+  const updateAssignmentDueDate = (index: number, newDueDate: string) => {
+    setEditableAssignments(prev => 
+      prev.map((assignment, i) => 
+        i === index ? { ...assignment, dueDate: newDueDate } : assignment
+      )
+    );
+  };
+
+  const updateAssignmentPriority = (index: number, newPriority: "low" | "medium" | "high") => {
+    setEditableAssignments(prev => 
+      prev.map((assignment, i) => 
+        i === index ? { ...assignment, priority: newPriority } : assignment
+      )
+    );
+  };
+
+  const updateAssignmentXP = (index: number, newXP: number) => {
+    setEditableAssignments(prev => 
+      prev.map((assignment, i) => 
+        i === index ? { ...assignment, xpReward: newXP } : assignment
+      )
+    );
+  };
+
   const handleCreateCourse = () => {
     if (!newCourseName.trim()) {
       toast({
@@ -612,33 +636,69 @@ export default function Upload() {
                             onCheckedChange={() => toggleAssignment(assignment)}
                             className="mt-1"
                           />
-                          <div className="flex-1 space-y-2">
-                            <div className="flex items-center justify-between">
-                              <div className="flex-1 mr-4">
-                                <Label htmlFor={`task-title-${index}`} className="sr-only">
-                                  Task Title
+                          <div className="flex-1 space-y-3">
+                            <div>
+                              <Label htmlFor={`task-title-${index}`} className="text-xs text-gray-600">
+                                Task Title
+                              </Label>
+                              <input
+                                id={`task-title-${index}`}
+                                type="text"
+                                value={assignment.title}
+                                onChange={(e) => updateAssignmentTitle(index, e.target.value)}
+                                className="w-full px-2 py-1 text-sm font-medium border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent mt-1"
+                              />
+                            </div>
+                            
+                            <p className="text-sm text-gray-600">{assignment.description}</p>
+                            
+                            <div className="grid grid-cols-3 gap-3">
+                              <div>
+                                <Label htmlFor={`due-date-${index}`} className="text-xs text-gray-600">
+                                  Due Date
                                 </Label>
-                                <input
-                                  id={`task-title-${index}`}
-                                  type="text"
-                                  value={assignment.title}
-                                  onChange={(e) => updateAssignmentTitle(index, e.target.value)}
-                                  className="w-full px-2 py-1 text-sm font-medium border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                <Input
+                                  id={`due-date-${index}`}
+                                  type="date"
+                                  value={assignment.dueDate.split('T')[0]}
+                                  onChange={(e) => updateAssignmentDueDate(index, e.target.value)}
+                                  className="text-xs mt-1"
                                 />
                               </div>
-                              <div className="flex items-center space-x-2">
-                                <Badge className={getPriorityColor(assignment.priority)}>
-                                  {assignment.priority}
-                                </Badge>
-                                <Badge variant="outline">
-                                  {assignment.xpReward} XP
-                                </Badge>
+                              
+                              <div>
+                                <Label htmlFor={`priority-${index}`} className="text-xs text-gray-600">
+                                  Priority
+                                </Label>
+                                <Select
+                                  value={assignment.priority}
+                                  onValueChange={(value: "low" | "medium" | "high") => updateAssignmentPriority(index, value)}
+                                >
+                                  <SelectTrigger className="text-xs mt-1">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="low">Low</SelectItem>
+                                    <SelectItem value="medium">Medium</SelectItem>
+                                    <SelectItem value="high">High</SelectItem>
+                                  </SelectContent>
+                                </Select>
                               </div>
-                            </div>
-                            <p className="text-sm text-gray-600">{assignment.description}</p>
-                            <div className="flex items-center space-x-1 text-sm text-gray-500">
-                              <Calendar className="w-4 h-4" />
-                              <span>Due: {new Date(assignment.dueDate).toLocaleDateString()}</span>
+                              
+                              <div>
+                                <Label htmlFor={`xp-${index}`} className="text-xs text-gray-600">
+                                  XP Reward
+                                </Label>
+                                <Input
+                                  id={`xp-${index}`}
+                                  type="number"
+                                  min="1"
+                                  max="200"
+                                  value={assignment.xpReward}
+                                  onChange={(e) => updateAssignmentXP(index, parseInt(e.target.value) || 15)}
+                                  className="text-xs mt-1"
+                                />
+                              </div>
                             </div>
                           </div>
                         </div>
