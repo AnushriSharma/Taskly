@@ -270,17 +270,13 @@ export default function WeeklyPlanner() {
       return taskInfo.color;
     }
 
-    // If it's a start session that has been started, show as work
-    if (item.sessionType === 'start' && isItemStarted(item)) {
-      return 'bg-blue-100 text-blue-800 border-blue-200';
+    // For sessions, show assignment type instead of session type
+    if (item.type === 'session' && item.sessionItem?.originalTask) {
+      const taskInfo = getTaskTypeAndColor(item.sessionItem.originalTask.taskType || 'other', item.sessionItem.originalTask.title);
+      return taskInfo.color;
     }
 
-    switch (item.sessionType) {
-      case 'start': return 'bg-green-100 text-green-800 border-green-200';
-      case 'work': return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'review': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
-    }
+    return 'bg-gray-100 text-gray-800 border-gray-200';
   };
 
   const getItemBadgeText = (item: any) => {
@@ -289,17 +285,13 @@ export default function WeeklyPlanner() {
       return taskInfo.type;
     }
 
-    // If it's a start session that has been started, show as WORKING
-    if (item.sessionType === 'start' && isItemStarted(item)) {
-      return 'WORKING';
+    // For sessions, show assignment type instead of session type
+    if (item.type === 'session' && item.sessionItem?.originalTask) {
+      const taskInfo = getTaskTypeAndColor(item.sessionItem.originalTask.taskType || 'other', item.sessionItem.originalTask.title);
+      return taskInfo.type;
     }
 
-    // Change "work" to "working"
-    if (item.sessionType === 'work') {
-      return 'WORKING';
-    }
-
-    return item.sessionType?.toUpperCase() || 'SESSION';
+    return 'SESSION';
   };
 
   const isItemCompleted = (item: any) => {
