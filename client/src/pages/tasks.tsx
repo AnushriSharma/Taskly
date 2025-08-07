@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Filter, Edit, Trash2 } from "lucide-react";
 import { Task, Course } from "@shared/schema";
-import { formatDateTime, getPriorityColor, getTaskStatusColor } from "@/lib/utils";
+import { formatDateTime, getPriorityColor, getTaskStatusColor, getTaskTypeAndColor } from "@/lib/utils";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import QuickAddTask from "@/components/modals/quick-add-task";
@@ -19,7 +19,7 @@ export default function Tasks() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [courseFilter, setCourseFilter] = useState("all");
-  
+
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -201,12 +201,12 @@ export default function Tasks() {
                         disabled={updateTaskMutation.isPending}
                         className="h-5 w-5"
                       />
-                      
+
                       <div className="flex-1">
-                        <div className="flex items-center space-x-2 mb-2">
-                          <h3 className={`font-semibold ${task.status === "completed" ? "text-gray-500 line-through" : "text-gray-900"}`}>
-                            {task.title}
-                          </h3>
+                        <div className="flex flex-wrap gap-2 mb-2">
+                          <Badge className={getTaskTypeAndColor(task.taskType || 'other', task.title).color}>
+                            {getTaskTypeAndColor(task.taskType || 'other', task.title).type}
+                          </Badge>
                           <Badge className={getPriorityColor(task.priority)}>
                             {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)} Priority
                           </Badge>
@@ -214,11 +214,11 @@ export default function Tasks() {
                             {task.status.replace("_", " ").charAt(0).toUpperCase() + task.status.slice(1).replace("_", " ")}
                           </Badge>
                         </div>
-                        
+
                         {task.description && (
                           <p className="text-gray-600 text-sm mb-2">{task.description}</p>
                         )}
-                        
+
                         <div className="flex items-center space-x-4 text-sm text-gray-500">
                           <span>Due: {formatDateTime(task.dueDate)}</span>
                           <span>•</span>
@@ -231,7 +231,7 @@ export default function Tasks() {
                           )}
                         </div>
                       </div>
-                      
+
                       <div className="flex items-center space-x-2">
                         <Select
                           value={task.status}
@@ -252,7 +252,7 @@ export default function Tasks() {
                             <SelectItem value="submitted">Submitted</SelectItem>
                           </SelectContent>
                         </Select>
-                        
+
                         <Button
                           variant="outline"
                           size="sm"
@@ -260,7 +260,7 @@ export default function Tasks() {
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        
+
                         <Button
                           variant="destructive"
                           size="sm"
@@ -286,7 +286,7 @@ export default function Tasks() {
         open={showQuickAdd} 
         onOpenChange={setShowQuickAdd} 
       />
-      
+
       <EditTask
         task={editingTask}
         open={!!editingTask}

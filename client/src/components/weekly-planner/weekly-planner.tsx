@@ -1,4 +1,3 @@
-
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -119,12 +118,12 @@ export default function WeeklyPlanner() {
         if (plan[dayKey]) {
           // Check if this is a parent task with subtasks
           let description = `Due: ${formatTime(task.dueDate)} • +${task.xpReward} XP`;
-          
+
           if (hasSubtasks(task.id, allTasks || [])) {
             const progress = getParentTaskProgress(task.id, allTasks || []);
             description = `Due: ${formatTime(task.dueDate)} • ${progress.completed}/${progress.total} subtasks completed • +${task.xpReward} XP`;
           }
-          
+
           plan[dayKey].push({
             id: task.id,
             type: 'task',
@@ -142,14 +141,14 @@ export default function WeeklyPlanner() {
     // Add scheduled work sessions for the week (excluding tasks already due and parent tasks with subtasks)
     const dueTaskIds = new Set();
     const parentTasksWithSubtasks = new Set();
-    
+
     // Identify tasks that are due this week
     Object.values(plan).forEach(dayItems => {
       dayItems.forEach(item => {
         if (item.task) dueTaskIds.add(item.task.id);
       });
     });
-    
+
     // Identify parent tasks that have subtasks
     allTasks.forEach(task => {
       if (task.parentTaskId) {
@@ -253,7 +252,7 @@ export default function WeeklyPlanner() {
 
   const getItemIcon = (item: any) => {
     if (item.type === 'task') {
-      const taskInfo = getTaskTypeAndColor(item.title);
+      const taskInfo = getTaskTypeAndColor(item.task.taskType || 'other', item.title);
       return <Target className={`h-3 w-3 ${taskInfo.icon}`} />;
     }
 
@@ -267,7 +266,7 @@ export default function WeeklyPlanner() {
 
   const getItemBadgeColor = (item: any) => {
     if (item.type === 'task') {
-      const taskInfo = getTaskTypeAndColor(item.title);
+      const taskInfo = getTaskTypeAndColor(item.task.taskType || 'other', item.title);
       return taskInfo.color;
     }
 
@@ -286,7 +285,7 @@ export default function WeeklyPlanner() {
 
   const getItemBadgeText = (item: any) => {
     if (item.type === 'task') {
-      const taskInfo = getTaskTypeAndColor(item.title);
+      const taskInfo = getTaskTypeAndColor(item.task.taskType || 'other', item.title);
       return taskInfo.type;
     }
 
@@ -376,7 +375,7 @@ export default function WeeklyPlanner() {
             </Button>
           </div>
         </div>
-        
+
         <div className="flex items-center justify-between mt-2">
           <span className="text-sm text-gray-500">
             {completedCount}/{totalCount} completed

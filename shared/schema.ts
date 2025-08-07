@@ -45,6 +45,7 @@ export const tasks = pgTable("tasks", {
   parentTaskId: varchar("parent_task_id").references((): AnyPgColumn => tasks.id, { onDelete: "cascade" }),
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
+  taskType: varchar("task_type", { length: 50 }).$type<"assignment" | "test" | "project" | "homework" | "exam" | "quiz" | "other">().notNull().default("other"),
   dueDate: timestamp("due_date").notNull(),
   priority: varchar("priority", { length: 50 }).$type<"low" | "medium" | "high">().notNull().default("medium"),
   status: varchar("status", { length: 50 }).$type<"not_started" | "in_progress" | "completed" | "submitted">().notNull().default("not_started"),

@@ -84,10 +84,43 @@ export function calculateXpToNextLevel(currentXp: number): { current: number; ne
   return { current, next, progress };
 }
 
-export function getTaskTypeAndColor(taskTitle: string): { type: string; color: string; icon: string } {
-  const title = taskTitle.toLowerCase();
+export function getTaskTypeAndColor(taskType: string, taskTitle?: string): { type: string; color: string; icon: string } {
+  // If we have a specific task type, use it
+  if (taskType && taskType !== 'other') {
+    switch (taskType) {
+      case 'test':
+      case 'exam':
+      case 'quiz':
+        return {
+          type: 'TEST',
+          color: 'bg-blue-100 text-blue-800 border-blue-200',
+          icon: 'text-blue-600'
+        };
+      case 'project':
+        return {
+          type: 'PROJECT',
+          color: 'bg-green-100 text-green-800 border-green-200',
+          icon: 'text-green-600'
+        };
+      case 'homework':
+        return {
+          type: 'HOMEWORK',
+          color: 'bg-orange-100 text-orange-800 border-orange-200',
+          icon: 'text-orange-600'
+        };
+      case 'assignment':
+      default:
+        return {
+          type: 'ASSIGNMENT',
+          color: 'bg-purple-100 text-purple-800 border-purple-200',
+          icon: 'text-purple-600'
+        };
+    }
+  }
+
+  // Fallback to title-based detection for backward compatibility
+  const title = (taskTitle || '').toLowerCase();
   
-  // Check for test-related keywords
   if (title.includes('test') || title.includes('exam') || title.includes('quiz') || title.includes('midterm') || title.includes('final')) {
     return {
       type: 'TEST',
@@ -96,16 +129,22 @@ export function getTaskTypeAndColor(taskTitle: string): { type: string; color: s
     };
   }
   
-  // Check for assignment deadline keywords
-  if (title.includes('deadline') || title.includes('due') || title.includes('submission')) {
+  if (title.includes('project')) {
     return {
-      type: 'DEADLINE',
-      color: 'bg-red-100 text-red-800 border-red-200',
-      icon: 'text-red-600'
+      type: 'PROJECT',
+      color: 'bg-green-100 text-green-800 border-green-200',
+      icon: 'text-green-600'
+    };
+  }
+
+  if (title.includes('homework') || title.includes('hw')) {
+    return {
+      type: 'HOMEWORK',
+      color: 'bg-orange-100 text-orange-800 border-orange-200',
+      icon: 'text-orange-600'
     };
   }
   
-  // Default to assignment (purple)
   return {
     type: 'ASSIGNMENT',
     color: 'bg-purple-100 text-purple-800 border-purple-200',
