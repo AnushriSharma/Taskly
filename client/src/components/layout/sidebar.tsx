@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { 
   Home, 
   Calendar, 
-  ListTodo, 
   Upload, 
   TrendingUp, 
   Trophy, 
@@ -22,7 +21,6 @@ import { useNotifications } from "@/hooks/use-notifications";
 const navigation = [
   { name: "Dashboard", href: "/", icon: Home },
   { name: "Calendar & Planner", href: "/weekly-planner", icon: CalendarDays },
-  { name: "Tasks", href: "/tasks", icon: ListTodo },
   { name: "Upload Syllabus", href: "/upload", icon: Upload },
   { name: "Progress", href: "/progress", icon: TrendingUp },
   { name: "Achievements", href: "/achievements", icon: Trophy },
