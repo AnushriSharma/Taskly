@@ -22,6 +22,7 @@ export default function EditTask({ task, open, onOpenChange }: EditTaskProps) {
     title: "",
     description: "",
     courseId: "none",
+    taskType: "other",
     dueDate: "",
     priority: "medium",
     status: "not_started",
@@ -45,6 +46,7 @@ export default function EditTask({ task, open, onOpenChange }: EditTaskProps) {
         title: task.title,
         description: task.description || "",
         courseId: task.courseId || "none",
+        taskType: task.taskType || "other",
         dueDate: formattedDueDate,
         priority: task.priority,
         status: task.status,
@@ -121,6 +123,7 @@ export default function EditTask({ task, open, onOpenChange }: EditTaskProps) {
       title: formData.title.trim(),
       description: formData.description.trim() || undefined,
       courseId: formData.courseId !== "none" ? formData.courseId : null,
+      taskType: formData.taskType as "assignment" | "test" | "project" | "homework" | "exam" | "quiz" | "other",
       dueDate: selectedDate,
       priority: formData.priority as "low" | "medium" | "high",
       status: formData.status as Task["status"],
@@ -199,6 +202,27 @@ export default function EditTask({ task, open, onOpenChange }: EditTaskProps) {
                     {course.name}
                   </SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="taskType">Task Type</Label>
+            <Select
+              value={formData.taskType}
+              onValueChange={(taskType) => setFormData({ ...formData, taskType })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="assignment">Assignment</SelectItem>
+                <SelectItem value="homework">Homework</SelectItem>
+                <SelectItem value="project">Project</SelectItem>
+                <SelectItem value="test">Test</SelectItem>
+                <SelectItem value="exam">Exam</SelectItem>
+                <SelectItem value="quiz">Quiz</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
               </SelectContent>
             </Select>
           </div>

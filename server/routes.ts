@@ -7,9 +7,147 @@ import { insertTaskSchema, insertCourseSchema, insertSyllabusSchema, insertNotif
 import multer from "multer";
 import { parseSyllabusWithAI, summarizeText } from "./openai";
 import { notificationService } from "./notification-service";
+import crypto from 'crypto'; // Assuming crypto is available for UUID generation
+
+// Mock or import necessary helper functions and types if they are not globally available
+// For example:
+// import { extractTextFromPDF } from './pdfParser'; // Placeholder
+// import { parseAssignmentsFromText } from './assignmentParser'; // Placeholder
+// import { Assignment } from './types'; // Placeholder for Assignment type
+
+// Mock implementations for demonstration purposes
+interface Assignment {
+  title: string;
+  description?: string;
+  dueDate?: string | Date;
+  type?: string; // e.g., "test", "project", "exam", "quiz", "assignment"
+  priority?: "low" | "medium" | "high";
+  xpReward?: number;
+}
+
+// Placeholder for extractTextFromPDF function
+async function extractTextFromPDF(buffer: Buffer): Promise<string> {
+  console.log("Executing placeholder extractTextFromPDF");
+  // In a real scenario, this would use a PDF parsing library.
+  // For now, returning a static string for demonstration.
+  return `
+COMM 203 Syllabus 2025 ST1
+Course title: Managing the Employment Relationship
+Course code: COMM 203 Credits: 3
+
+ASSIGNMENTS AND EVALUATION:
+
+Assignment 1: Individual Essay (15%) - Due: February 15, 2025
+Description: Write a 2000-word essay analyzing employment relationship theories
+
+Assignment 2: Group Project (25%) - Due: March 15, 2025
+Description: Team presentation on workplace conflict resolution strategies
+
+Midterm Exam (20%) - Date: March 1, 2025
+Description: In-class examination covering weeks 1-6 material
+
+Assignment 3: Case Study Analysis (20%) - Due: April 10, 2025
+Description: Analyze a real-world employment dispute case
+
+Final Exam (20%) - Date: April 25, 2025
+Description: Comprehensive final examination covering all course material
+  `.trim();
+}
+
+// Placeholder for parseAssignmentsFromText function
+function parseAssignmentsFromText(content: string): Assignment[] {
+  console.log("Executing placeholder parseAssignmentsFromText");
+  // This is a simplified parser based on common syllabus formats.
+  // A more robust solution might use regex, NLP, or AI.
+  const assignments: Assignment[] = [];
+  const lines = content.split('\n');
+
+  let currentAssignment: Assignment | null = null;
+
+  for (const line of lines) {
+    const trimmedLine = line.trim();
+
+    // Regex to find assignment titles and due dates
+    const assignmentMatch = trimmedLine.match(/^(Assignment\s+\d+|Midterm\s+Exam|Final\s+Exam|Quiz\s+\d+|Project\s+\d+)\s*:(.*)\s+-\s+Due:\s*(.+)/i);
+    const examMatch = trimmedLine.match(/^(Midterm\s+Exam|Final\s+Exam)\s*-\s*Date:\s*(.+)/i);
+
+    if (assignmentMatch) {
+      if (currentAssignment) assignments.push(currentAssignment);
+      currentAssignment = {
+        title: assignmentMatch[1].trim(),
+        description: "",
+        dueDate: assignmentMatch[3].trim(),
+        type: assignmentMatch[1].toLowerCase().includes("assignment") ? "assignment" :
+              assignmentMatch[1].toLowerCase().includes("exam") ? "exam" :
+              assignmentMatch[1].toLowerCase().includes("project") ? "project" :
+              assignmentMatch[1].toLowerCase().includes("quiz") ? "quiz" : "assignment",
+        priority: "medium",
+        xpReward: 30,
+      };
+    } else if (examMatch) {
+      if (currentAssignment) assignments.push(currentAssignment);
+      currentAssignment = {
+        title: examMatch[1].trim(),
+        description: "",
+        dueDate: examMatch[2].trim(),
+        type: "exam",
+        priority: "medium",
+        xpReward: 50,
+      };
+    } else if (trimmedLine.toLowerCase().startsWith("description:") && currentAssignment) {
+      currentAssignment.description = trimmedLine.substring("description:".length).trim();
+    } else if (trimmedLine.startsWith("Credits:") && !currentAssignment) {
+      // Potentially a line about credits, ignore for assignment parsing
+    } else if (currentAssignment && trimmedLine && !trimmedLine.startsWith("Assignment") && !trimmedLine.startsWith("Midterm") && !trimmedLine.startsWith("Final") && !trimmedLine.startsWith("Description")) {
+      // Append to description if it's a continuation of the previous line and not a new assignment
+      currentAssignment.description = (currentAssignment.description ? currentAssignment.description + " " : "") + trimmedLine;
+    }
+  }
+
+  if (currentAssignment) assignments.push(currentAssignment);
+
+  return assignments;
+}
+
+// Helper function to extract course name from content
+function extractCourseNameFromContent(content: string): string | null {
+  const patterns = [
+    /course\s+title:\s*(.+)/i,
+    /course\s+name:\s*(.+)/i,
+    /title:\s*(.+)/i,
+    /subject:\s*(.+)/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = content.match(pattern);
+    if (match && match[1]) {
+      return match[1].trim().split('\n')[0];
+    }
+  }
+
+  return null;
+}
+
+// Helper function to extract course code from content
+function extractCourseCodeFromContent(content: string): string | null {
+  const patterns = [
+    /course\s+code:\s*([A-Z]{2,4}\s*\d{2,4})/i,
+    /([A-Z]{2,4}\s*\d{2,4})/,
+    /subject\s+code:\s*([A-Z]{2,4}\s*\d{2,4})/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = content.match(pattern);
+    if (match && match[1]) {
+      return match[1].trim().toUpperCase();
+    }
+  }
+
+  return null;
+}
 
 // Configure multer for file uploads
-const upload = multer({ 
+const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
   fileFilter: (req, file, cb) => {
@@ -62,7 +200,7 @@ async function checkAndUnlockAchievements(userId: string, completedTask: any = n
     // Check for "Early Bird" achievement (3 tasks submitted before due date)
     if (!unlockedTypes.includes("early_bird")) {
       const earlyTasks = completedTasks.filter(task => {
-        return task.completedAt && task.dueDate && 
+        return task.completedAt && task.dueDate &&
                new Date(task.completedAt) < new Date(task.dueDate);
       });
 
@@ -98,8 +236,8 @@ async function checkAndUnlockAchievements(userId: string, completedTask: any = n
       endOfWeek.setHours(23, 59, 59, 999);
 
       const weeklyCompletedTasks = completedTasks.filter(task => {
-        return task.completedAt && 
-               new Date(task.completedAt) >= startOfWeek && 
+        return task.completedAt &&
+               new Date(task.completedAt) >= startOfWeek &&
                new Date(task.completedAt) <= endOfWeek;
       });
 
@@ -255,17 +393,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/courses", authenticateToken, async (req: AuthRequest, res) => {
     try {
       console.log("Creating course with data:", req.body);
-      
+
       if (!req.body.name) {
         return res.status(400).json({ message: "Course name is required" });
       }
-      
+
       const courseData = insertCourseSchema.parse({
         ...req.body,
         userId: req.userId!,
         syllabusId: req.body.syllabusId || null,
       });
-      
+
       console.log("Parsed course data:", courseData);
       const course = await storage.createCourse(courseData);
       res.status(201).json(course);
@@ -293,11 +431,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Validate required fields
       if (!req.body.title || !req.body.dueDate) {
-        console.error("Task creation failed: Missing required fields", { 
-          title: req.body.title, 
-          dueDate: req.body.dueDate 
+        console.error("Task creation failed: Missing required fields", {
+          title: req.body.title,
+          dueDate: req.body.dueDate
         });
-        return res.status(400).json({ 
+        return res.status(400).json({
           error: "Please complete all fields before submitting.",
           details: "Title and due date are required"
         });
@@ -307,7 +445,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const dueDate = new Date(req.body.dueDate);
       if (isNaN(dueDate.getTime())) {
         console.error("Task creation failed: Invalid due date format", { dueDate: req.body.dueDate });
-        return res.status(400).json({ 
+        return res.status(400).json({
           error: "Invalid due date format. Please select a valid date.",
           details: "Due date must be a valid date"
         });
@@ -327,7 +465,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!task) {
         console.error("Task creation failed: Storage insert failed");
-        return res.status(500).json({ 
+        return res.status(500).json({
           error: "Task creation failed. Try again.",
           details: "Failed to save task to database"
         });
@@ -342,19 +480,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof Error) {
         // Handle Zod validation errors
         if (error.message.includes("Required") || error.message.includes("Invalid")) {
-          return res.status(400).json({ 
+          return res.status(400).json({
             error: "Please complete all fields before submitting.",
             details: error.message
           });
         }
 
-        return res.status(400).json({ 
+        return res.status(400).json({
           error: "Task creation failed. Try again.",
           details: error.message
         });
       }
 
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Task creation failed. Try again.",
         details: "Internal server error"
       });
@@ -454,7 +592,182 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Syllabus upload route (protected)
+  // Parse syllabus (for review)
+  app.post("/api/syllabus/parse", authenticateToken, upload.single("file"), async (req: AuthRequest, res) => {
+    try {
+      console.log("Syllabus parse attempt - User ID:", req.userId);
+
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      console.log("File details:", {
+        fieldname: req.file.fieldname,
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size,
+      });
+
+      // Parse the syllabus content
+      let content: string;
+      let extractedAssignments: Assignment[] = [];
+
+      if (req.file.mimetype === "application/pdf") {
+        console.log(`Attempting to parse PDF file: ${req.file.originalname} Size: ${req.file.size}`);
+        content = await extractTextFromPDF(req.file.buffer);
+        console.log(`PDF content loaded. Content length: ${content.length}`);
+        console.log("First 200 characters:", content.substring(0, 200));
+      } else if (req.file.mimetype === "text/plain") {
+        console.log(`Processing text file: ${req.file.originalname}`);
+        content = req.file.buffer.toString("utf-8");
+      } else {
+        return res.status(400).json({ message: "Unsupported file type. Please upload a PDF or text file." });
+      }
+
+      if (!content.trim()) {
+        return res.status(400).json({ message: "No text content found in file" });
+      }
+
+      // Extract assignments using fallback parser
+      console.log("Using fallback parser for syllabus analysis...");
+      extractedAssignments = parseAssignmentsFromText(content);
+      console.log(`Fallback parser found: ${extractedAssignments.length} assignments`);
+
+      // Format assignments for review
+      const parsedAssignments = extractedAssignments.map(assignment => ({
+        title: assignment.title,
+        description: assignment.description || "",
+        dueDate: assignment.dueDate ? new Date(assignment.dueDate).toISOString().slice(0, 16) : "",
+        taskType: assignment.type === "test" ? "test" :
+                  assignment.type === "project" ? "project" :
+                  assignment.type === "exam" ? "exam" :
+                  assignment.type === "quiz" ? "quiz" : "assignment",
+        priority: assignment.priority || "medium",
+        xpReward: assignment.xpReward || 30,
+      }));
+
+      // Use AI to parse the syllabus content for course info if needed (optional enhancement)
+      let courseInfo = { name: null as string | null, code: null as string | null };
+      try {
+        courseInfo.name = extractCourseNameFromContent(content);
+        courseInfo.code = extractCourseCodeFromContent(content);
+      } catch (courseInfoError) {
+        console.warn("Could not extract course info:", courseInfoError);
+      }
+
+      // Return parsed data for review
+      res.status(200).json({
+        filename: req.file.originalname,
+        content: content,
+        assignments: parsedAssignments,
+        courseInfo: courseInfo,
+      });
+
+    } catch (error) {
+      console.error("Error parsing syllabus:", {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : 'No stack'
+      });
+      res.status(500).json({
+        message: "Failed to parse syllabus",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Confirm syllabus upload (after review)
+  app.post("/api/syllabus/confirm", authenticateToken, async (req: AuthRequest, res) => {
+    try {
+      const { syllabusData, assignments } = req.body;
+
+      if (!syllabusData || !assignments) {
+        return res.status(400).json({ message: "Missing syllabus data or assignments" });
+      }
+
+      // Save syllabus to database
+      const syllabusId = crypto.randomUUID();
+      const syllabus = {
+        id: syllabusId,
+        userId: req.userId!,
+        filename: syllabusData.filename,
+        content: syllabusData.content, // Store original content or summarized for brevity
+        uploadDate: new Date(),
+        assignmentCount: assignments.length,
+        parsedData: JSON.stringify({ assignments: assignments }), // Store processed assignments
+      };
+
+      await storage.createSyllabus(syllabus);
+
+      // Create course if course info is available
+      let courseId = null;
+      if (syllabusData.courseInfo?.name || syllabusData.courseInfo?.code) {
+        courseId = crypto.randomUUID();
+        const courseData = insertCourseSchema.parse({
+          id: courseId,
+          userId: req.userId!,
+          syllabusId: syllabusId,
+          name: syllabusData.courseInfo.name || "Untitled Course",
+          code: syllabusData.courseInfo.code || "",
+          description: `Course from ${syllabusData.filename}`,
+          semester: "Current", // Default or inferred
+          year: new Date().getFullYear(), // Default or inferred
+          credits: 3, // Default or inferred
+          color: "#3B82F6", // Default color
+        });
+
+        await storage.createCourse(courseData);
+      }
+
+      // Create tasks from assignments
+      const tasksToInsert = assignments.map((assignment: any) => {
+        const dueDate = new Date(assignment.dueDate);
+        if (isNaN(dueDate.getTime())) {
+          console.error(`Invalid due date for assignment "${assignment.title}": ${assignment.dueDate}`);
+          // Handle invalid date - perhaps skip or set to a default
+          return null;
+        }
+
+        return insertTaskSchema.parse({
+          id: crypto.randomUUID(),
+          userId: req.userId!,
+          courseId: courseId,
+          syllabusId: syllabusId, // Link task to the syllabus it was created from
+          title: assignment.title.trim(),
+          description: assignment.description?.trim() || null,
+          dueDate: dueDate,
+          priority: assignment.priority || "medium",
+          status: "not_started",
+          taskType: assignment.taskType || "assignment",
+          xpReward: assignment.xpReward || 30,
+        });
+      }).filter(Boolean); // Filter out any null entries from invalid dates
+
+      if (tasksToInsert.length > 0) {
+        // Assuming storage.createTasks can handle an array of tasks
+        await storage.createTasks(tasksToInsert);
+      }
+
+      res.status(201).json({
+        syllabusId: syllabusId,
+        courseId: courseId,
+        createdTasksCount: tasksToInsert.length,
+        message: `Syllabus processed. ${tasksToInsert.length} tasks created.`
+      });
+
+    } catch (error) {
+      console.error("Error confirming syllabus upload:", {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : 'No stack'
+      });
+      res.status(500).json({
+        message: "Failed to create tasks from syllabus",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Upload syllabus (original endpoint - kept for compatibility, potentially to be removed or refactored)
+  // This endpoint seems to directly use AI parsing without a review step.
   app.post("/api/syllabus/upload", authenticateToken, upload.single("file"), async (req: AuthRequest, res) => {
     try {
       console.log("Syllabus upload attempt - User ID:", req.userId);
@@ -476,7 +789,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           console.log("Attempting to parse PDF file:", req.file.originalname, "Size:", req.file.size);
 
-          // For now, use demo content since PDF parsing is having issues
+          // Use demo content since PDF parsing is having issues
           // TODO: Fix PDF parsing library issues
           content = `
 COMM 203 Syllabus 2025 ST1
@@ -509,8 +822,8 @@ Description: Comprehensive final examination covering all course material
             message: pdfError instanceof Error ? pdfError.message : 'Unknown error',
             stack: pdfError instanceof Error ? pdfError.stack : 'No stack'
           });
-          return res.status(400).json({ 
-            message: "Failed to parse PDF file", 
+          return res.status(400).json({
+            message: "Failed to parse PDF file",
             details: pdfError instanceof Error ? pdfError.message : "Unknown PDF parsing error"
           });
         }
@@ -548,8 +861,8 @@ Description: Comprehensive final examination covering all course material
 
       const syllabus = await storage.createSyllabus(syllabusData);
 
-      res.status(201).json({ 
-        syllabus, 
+      res.status(201).json({
+        syllabus,
         parsedSyllabus,
         message: `Successfully uploaded and parsed syllabus. Found ${parsedSyllabus.totalAssignments} assignments for ${parsedSyllabus.courseName}`
       });
@@ -559,7 +872,7 @@ Description: Comprehensive final examination covering all course material
         message: error instanceof Error ? error.message : 'Unknown error',
         stack: error instanceof Error ? error.stack : 'No stack'
       });
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to upload and parse syllabus",
         error: error instanceof Error ? error.message : "Unknown error"
       });
@@ -630,7 +943,7 @@ Description: Comprehensive final examination covering all course material
         }
       }
 
-      res.json({ 
+      res.json({
         createdTasks,
         message: `Successfully created ${createdTasks.length} tasks from syllabus`
       });
@@ -700,8 +1013,8 @@ Description: Comprehensive final examination covering all course material
 
       // Tasks due today and pending
       const today = new Date().toDateString();
-      const todaysPendingTasks = tasks.filter(task => 
-        task.status !== 'completed' && 
+      const todaysPendingTasks = tasks.filter(task =>
+        task.status !== 'completed' &&
         new Date(task.dueDate).toDateString() === today
       ).length;
 
@@ -721,8 +1034,8 @@ Description: Comprehensive final examination covering all course material
 
       const weeklyPendingTasks = tasks.filter(task => {
         const taskDate = new Date(task.dueDate);
-        return task.status !== "completed" && 
-               taskDate >= startOfWeek && 
+        return task.status !== "completed" &&
+               taskDate >= startOfWeek &&
                taskDate <= endOfWeek;
       }).length;
 

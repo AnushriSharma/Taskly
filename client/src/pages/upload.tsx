@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -109,7 +109,7 @@ export default function Upload() {
     mutationFn: async (courseData: { name: string; code: string }) => {
       const response = await fetch("/api/courses", {
         method: "POST",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${localStorage.getItem("taskly_token")}`
         },
@@ -143,10 +143,10 @@ export default function Upload() {
   });
 
   const createTasksMutation = useMutation({
-    mutationFn: async ({ syllabusId, courseId, assignments }: { 
-      syllabusId: string; 
-      courseId: string; 
-      assignments: ParsedAssignment[] 
+    mutationFn: async ({ syllabusId, courseId, assignments }: {
+      syllabusId: string;
+      courseId: string;
+      assignments: ParsedAssignment[]
     }) => {
       const token = localStorage.getItem("taskly_token");
       const headers: HeadersInit = { "Content-Type": "application/json" };
@@ -158,9 +158,9 @@ export default function Upload() {
       const response = await fetch(`/api/syllabus/${syllabusId}/create-tasks`, {
         method: "POST",
         headers,
-        body: JSON.stringify({ 
-          courseId, 
-          selectedAssignments: assignments 
+        body: JSON.stringify({
+          courseId,
+          selectedAssignments: assignments,
         }),
       });
 
@@ -255,7 +255,7 @@ export default function Upload() {
     createTasksMutation.mutate({
       syllabusId,
       courseId: selectedCourse,
-      assignments: editableAssignments.filter(a => 
+      assignments: editableAssignments.filter(a =>
         selectedAssignments.some(s => s.title === a.title)
       ),
     });
@@ -273,32 +273,32 @@ export default function Upload() {
   };
 
   const updateAssignmentTitle = (index: number, newTitle: string) => {
-    setEditableAssignments(prev => 
-      prev.map((assignment, i) => 
+    setEditableAssignments(prev =>
+      prev.map((assignment, i) =>
         i === index ? { ...assignment, title: newTitle } : assignment
       )
     );
   };
 
   const updateAssignmentDueDate = (index: number, newDueDate: string) => {
-    setEditableAssignments(prev => 
-      prev.map((assignment, i) => 
+    setEditableAssignments(prev =>
+      prev.map((assignment, i) =>
         i === index ? { ...assignment, dueDate: newDueDate } : assignment
       )
     );
   };
 
   const updateAssignmentPriority = (index: number, newPriority: "low" | "medium" | "high") => {
-    setEditableAssignments(prev => 
-      prev.map((assignment, i) => 
+    setEditableAssignments(prev =>
+      prev.map((assignment, i) =>
         i === index ? { ...assignment, priority: newPriority } : assignment
       )
     );
   };
 
   const updateAssignmentXP = (index: number, newXP: number) => {
-    setEditableAssignments(prev => 
-      prev.map((assignment, i) => 
+    setEditableAssignments(prev =>
+      prev.map((assignment, i) =>
         i === index ? { ...assignment, xpReward: newXP } : assignment
       )
     );
@@ -400,9 +400,9 @@ export default function Upload() {
                 <Label>Syllabus File</Label>
                 <div
                   className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors mt-2 ${
-                    isDragOver 
-                      ? "border-primary bg-primary/5" 
-                      : selectedFile 
+                    isDragOver
+                      ? "border-primary bg-primary/5"
+                      : selectedFile
                         ? "border-green-500 bg-green-50"
                         : "border-gray-300 hover:border-primary"
                   } ${uploadMutation.isPending ? "opacity-50 pointer-events-none" : ""}`}
@@ -649,8 +649,8 @@ export default function Upload() {
                         }`}
                       >
                         <div className="flex items-start space-x-3">
-                          <Checkbox 
-                            checked={isSelected} 
+                          <Checkbox
+                            checked={isSelected}
                             onCheckedChange={() => toggleAssignment(assignment)}
                             className="mt-1"
                           />
