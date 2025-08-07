@@ -580,19 +580,6 @@ export class MemStorage implements IStorage {
     return this.syllabi.delete(id);
   }
 
-  async deleteTasksBySyllabusId(syllabusId: string): Promise<number> {
-    const tasksToDelete = Array.from(this.tasks.values()).filter(task => task.syllabusId === syllabusId);
-    let deletedCount = 0;
-    
-    for (const task of tasksToDelete) {
-      if (this.tasks.delete(task.id)) {
-        deletedCount++;
-      }
-    }
-    
-    return deletedCount;
-  }
-
   // Notification methods
   async getNotificationsByUserId(userId: string): Promise<Notification[]> {
     return Array.from(this.notifications.values()).filter(notification => notification.userId === userId);

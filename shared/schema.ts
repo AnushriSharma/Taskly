@@ -33,7 +33,6 @@ export const tasks = pgTable("tasks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
   courseId: varchar("course_id").references(() => courses.id),
-  syllabusId: varchar("syllabus_id").references(() => syllabi.id),
   parentTaskId: varchar("parent_task_id"),
   title: text("title").notNull(),
   description: text("description"),
@@ -104,10 +103,6 @@ export const tasksRelations = relations(tasks, ({ one, many }) => ({
     fields: [tasks.courseId],
     references: [courses.id],
   }),
-  syllabus: one(syllabi, {
-    fields: [tasks.syllabusId],
-    references: [syllabi.id],
-  }),
   parentTask: one(tasks, {
     fields: [tasks.parentTaskId],
     references: [tasks.id],
@@ -126,7 +121,7 @@ export const achievementsRelations = relations(achievements, ({ one }) => ({
   }),
 }));
 
-export const syllabiRelations = relations(syllabi, ({ one, many }) => ({
+export const syllabiRelations = relations(syllabi, ({ one }) => ({
   user: one(users, {
     fields: [syllabi.userId],
     references: [users.id],
@@ -135,7 +130,6 @@ export const syllabiRelations = relations(syllabi, ({ one, many }) => ({
     fields: [syllabi.courseId],
     references: [courses.id],
   }),
-  tasks: many(tasks),
 }));
 
 export const notificationsRelations = relations(notifications, ({ one }) => ({

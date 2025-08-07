@@ -598,7 +598,6 @@ Description: Comprehensive final examination covering all course material
           const taskData = insertTaskSchema.parse({
             userId: req.userId!,
             courseId,
-            syllabusId: id,
             title: assignment.title,
             description: assignment.description || "Course assignment",
             dueDate: new Date(assignment.dueDate),
@@ -649,10 +648,6 @@ Description: Comprehensive final examination covering all course material
       if (syllabus.userId !== req.userId) {
         return res.status(403).json({ message: "Unauthorized" });
       }
-      
-      // Delete all tasks associated with this syllabus first
-      const deletedTasksCount = await storage.deleteTasksBySyllabusId(id);
-      console.log(`Deleted ${deletedTasksCount} tasks associated with syllabus ${id}`);
       
       const success = await storage.deleteSyllabus(id);
       if (!success) {
