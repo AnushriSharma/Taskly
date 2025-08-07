@@ -95,7 +95,6 @@ export default function Upload() {
       setShowReviewDialog(true);
 
       setSelectedFile(null);
-      setSelectedCourse("");
     },
     onError: () => {
       toast({
@@ -378,7 +377,6 @@ export default function Upload() {
 
     uploadMutation.mutate({
       file: selectedFile,
-      courseId: selectedCourse && selectedCourse !== "none" ? selectedCourse : undefined,
     });
   };
 
@@ -397,24 +395,6 @@ export default function Upload() {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Course Selection */}
-              <div>
-                <Label htmlFor="course">Course (Optional)</Label>
-                <Select value={selectedCourse} onValueChange={setSelectedCourse}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a course..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No course selected</SelectItem>
-                    {courses?.map((course) => (
-                      <SelectItem key={course.id} value={course.id}>
-                        {course.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
               {/* File Upload Area */}
               <div>
                 <Label>Syllabus File</Label>
@@ -474,7 +454,6 @@ export default function Upload() {
                   className="flex-1"
                   onClick={() => {
                     setSelectedFile(null);
-                    setSelectedCourse("");
                   }}
                   disabled={uploadMutation.isPending}
                 >
