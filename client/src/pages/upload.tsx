@@ -609,7 +609,7 @@ export default function Upload() {
                         <div className="flex items-start space-x-3">
                           <Checkbox 
                             checked={isSelected} 
-                            onChange={() => toggleAssignment(assignment)}
+                            onCheckedChange={() => toggleAssignment(assignment)}
                             className="mt-1"
                           />
                           <div className="flex-1 space-y-2">
