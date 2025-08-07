@@ -387,26 +387,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       console.log("API: Attempting to delete task:", id, "for user:", req.userId);
-      
+
       // First check if task exists and belongs to user
       const task = await storage.getTask(id);
       if (!task) {
         console.log("API: Task not found:", id);
         return res.status(404).json({ message: "Task not found" });
       }
-      
+
       if (task.userId !== req.userId) {
         console.log("API: Unauthorized delete attempt:", id, "by user:", req.userId, "task belongs to:", task.userId);
         return res.status(403).json({ message: "Unauthorized" });
       }
-      
+
       console.log("API: Task found and authorized, proceeding with delete");
       const success = await storage.deleteTask(id);
       if (!success) {
         console.log("API: Delete operation failed for task:", id);
         return res.status(500).json({ message: "Failed to delete task from database" });
       }
-      
+
       console.log("API: Task deleted successfully:", id);
       res.status(204).send();
     } catch (error) {
@@ -638,22 +638,22 @@ Description: Comprehensive final examination covering all course material
   app.delete("/api/syllabus/:id", authenticateToken, async (req: AuthRequest, res) => {
     try {
       const { id } = req.params;
-      
+
       // Check if syllabus exists and belongs to user
       const syllabus = await storage.getSyllabus(id);
       if (!syllabus) {
         return res.status(404).json({ message: "Syllabus not found" });
       }
-      
+
       if (syllabus.userId !== req.userId) {
         return res.status(403).json({ message: "Unauthorized" });
       }
-      
+
       const success = await storage.deleteSyllabus(id);
       if (!success) {
         return res.status(500).json({ message: "Failed to delete syllabus" });
       }
-      
+
       res.status(204).send();
     } catch (error) {
       console.error("Delete syllabus error:", error);

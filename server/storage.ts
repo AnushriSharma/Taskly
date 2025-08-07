@@ -776,6 +776,16 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async deleteTasksBySyllabusId(syllabusId: string): Promise<number> {
+    try {
+      const result = await db.delete(tasks).where(eq(tasks.syllabusId, syllabusId));
+      return result.rowCount || 0;
+    } catch (error) {
+      console.error("Database delete tasks by syllabus error:", error);
+      return 0;
+    }
+  }
+
   // Notification methods
   async getNotificationsByUserId(userId: string): Promise<Notification[]> {
     return await db.select().from(notifications).where(eq(notifications.userId, userId));
