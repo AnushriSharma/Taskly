@@ -1,7 +1,14 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, boolean, AnyPgColumn } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { randomUUID } from 'crypto';
+
+// Enum for priority
+const priorityEnum = varchar("priority", { length: 50 }).$type<"low" | "medium" | "high">();
+
+// Enum for status
+const statusEnum = varchar("status", { length: 50 }).$type<"not_started" | "in_progress" | "completed" | "submitted">();
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -30,15 +37,16 @@ export const courses = pgTable("courses", {
 });
 
 export const tasks = pgTable("tasks", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  courseId: varchar("course_id").references(() => courses.id),
-  parentTaskId: varchar("parent_task_id"),
-  title: text("title").notNull(),
+  id: varchar("id").primaryKey().$defaultFn(() => randomUUID()),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  courseId: varchar("course_id").references(() => courses.id, { onDelete: "set null" }),
+  syllabusId: varchar("syllabus_id").references(() => syllabi.id, { onDelete: "cascade" }),
+  parentTaskId: varchar("parent_task_id").references((): AnyPgColumn => tasks.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
   dueDate: timestamp("due_date").notNull(),
-  priority: text("priority").notNull().default("medium"), // low, medium, high
-  status: text("status").notNull().default("not_started"), // not_started, in_progress, completed, submitted
+  priority: priorityEnum("priority").notNull().default("medium"),
+  status: statusEnum("status").notNull().default("not_started"),
   xpReward: integer("xp_reward").notNull().default(15),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   completedAt: timestamp("completed_at"),
@@ -102,6 +110,10 @@ export const tasksRelations = relations(tasks, ({ one, many }) => ({
   course: one(courses, {
     fields: [tasks.courseId],
     references: [courses.id],
+  }),
+  syllabus: one(syllabi, {
+    fields: [tasks.syllabusId],
+    references: [syllabi.id],
   }),
   parentTask: one(tasks, {
     fields: [tasks.parentTaskId],

@@ -598,6 +598,7 @@ Description: Comprehensive final examination covering all course material
           const taskData = insertTaskSchema.parse({
             userId: req.userId!,
             courseId,
+            syllabusId: id, // Link task to the syllabus it was created from
             title: assignment.title,
             description: assignment.description || "Course assignment",
             dueDate: new Date(assignment.dueDate),
@@ -649,6 +650,12 @@ Description: Comprehensive final examination covering all course material
         return res.status(403).json({ message: "Unauthorized" });
       }
 
+      // First delete all tasks associated with this syllabus
+      console.log("Deleting tasks associated with syllabus:", id);
+      const deletedTasksCount = await storage.deleteTasksBySyllabusId(id);
+      console.log(`Deleted ${deletedTasksCount} tasks associated with syllabus ${id}`);
+
+      // Then delete the syllabus itself
       const success = await storage.deleteSyllabus(id);
       if (!success) {
         return res.status(500).json({ message: "Failed to delete syllabus" });
