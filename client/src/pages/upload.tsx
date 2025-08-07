@@ -40,7 +40,7 @@ export default function Upload() {
   const [showCreateCourse, setShowCreateCourse] = useState(false);
   const [newCourseName, setNewCourseName] = useState("");
   const [newCourseCode, setNewCourseCode] = useState("");
-  
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -57,25 +57,25 @@ export default function Upload() {
       const formData = new FormData();
       formData.append("file", file);
       if (courseId) formData.append("courseId", courseId);
-      
+
       const token = localStorage.getItem("taskly_token");
       const headers: HeadersInit = {};
-      
+
       if (token) {
         headers.Authorization = `Bearer ${token}`;
       }
-      
+
       const response = await fetch("/api/syllabus/upload", {
         method: "POST",
         headers,
         body: formData,
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || "Upload failed");
       }
-      
+
       return response.json();
     },
     onSuccess: (data) => {
@@ -84,7 +84,7 @@ export default function Upload() {
         description: data.message,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/syllabus"] });
-      
+
       // Set parsed data for review
       setParsedSyllabus(data.parsedSyllabus);
       setSyllabusId(data.syllabus.id);
@@ -92,7 +92,7 @@ export default function Upload() {
       setEditableAssignments(data.parsedSyllabus.assignments || []);
       setEditableCourseName(data.parsedSyllabus.courseName || "");
       setShowReviewDialog(true);
-      
+
       setSelectedFile(null);
       setSelectedCourse("");
     },
@@ -115,11 +115,11 @@ export default function Upload() {
         },
         body: JSON.stringify(courseData),
       });
-      
+
       if (!response.ok) {
         throw new Error("Failed to create course");
       }
-      
+
       return response.json();
     },
     onSuccess: (data) => {
@@ -150,11 +150,11 @@ export default function Upload() {
     }) => {
       const token = localStorage.getItem("taskly_token");
       const headers: HeadersInit = { "Content-Type": "application/json" };
-      
+
       if (token) {
         headers.Authorization = `Bearer ${token}`;
       }
-      
+
       const response = await fetch(`/api/syllabus/${syllabusId}/create-tasks`, {
         method: "POST",
         headers,
@@ -163,11 +163,11 @@ export default function Upload() {
           selectedAssignments: assignments 
         }),
       });
-      
+
       if (!response.ok) {
         throw new Error("Failed to create tasks");
       }
-      
+
       return response.json();
     },
     onSuccess: (data) => {
@@ -194,16 +194,16 @@ export default function Upload() {
     mutationFn: async (syllabusId: string) => {
       const token = localStorage.getItem("taskly_token");
       const headers: HeadersInit = {};
-      
+
       if (token) {
         headers.Authorization = `Bearer ${token}`;
       }
-      
+
       const response = await fetch(`/api/syllabus/${syllabusId}`, {
         method: "DELETE",
         headers,
       });
-      
+
       if (!response.ok) {
         throw new Error("Failed to delete syllabus");
       }
@@ -332,7 +332,7 @@ export default function Upload() {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
-    
+
     const files = e.dataTransfer.files;
     if (files.length > 0) {
       handleFileSelect(files[0]);
@@ -341,7 +341,7 @@ export default function Upload() {
 
   const handleFileSelect = (file: File) => {
     const allowedTypes = ['application/pdf', 'text/plain'];
-    
+
     if (!allowedTypes.includes(file.type)) {
       toast({
         title: "Invalid file type",
@@ -365,7 +365,7 @@ export default function Upload() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!selectedFile) {
       toast({
         title: "No file selected",
@@ -452,7 +452,7 @@ export default function Upload() {
                       </p>
                     </div>
                   )}
-                  
+
                   <Input
                     id="file-input"
                     type="file"
@@ -544,7 +544,7 @@ export default function Upload() {
               <span>Review Parsed Assignments</span>
             </DialogTitle>
           </DialogHeader>
-          
+
           {parsedSyllabus && (
             <div className="space-y-6">
               <div className="bg-blue-50 p-4 rounded-lg">
@@ -578,7 +578,7 @@ export default function Upload() {
                     Create New Course
                   </Button>
                 </div>
-                
+
                 {showCreateCourse ? (
                   <div className="space-y-3 p-4 border rounded-lg bg-gray-50">
                     <div>
@@ -667,9 +667,9 @@ export default function Upload() {
                                 className="w-full px-2 py-1 text-sm font-medium border border-gray-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent mt-1"
                               />
                             </div>
-                            
+
                             <p className="text-sm text-gray-600">{assignment.description}</p>
-                            
+
                             <div className="grid grid-cols-3 gap-3">
                               <div>
                                 <Label htmlFor={`due-date-${index}`} className="text-xs text-gray-600">
@@ -683,7 +683,7 @@ export default function Upload() {
                                   className="text-xs mt-1"
                                 />
                               </div>
-                              
+
                               <div>
                                 <Label htmlFor={`priority-${index}`} className="text-xs text-gray-600">
                                   Priority
@@ -702,7 +702,7 @@ export default function Upload() {
                                   </SelectContent>
                                 </Select>
                               </div>
-                              
+
                               <div>
                                 <Label htmlFor={`xp-${index}`} className="text-xs text-gray-600">
                                   XP Reward

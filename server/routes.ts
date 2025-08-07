@@ -254,15 +254,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/courses", authenticateToken, async (req: AuthRequest, res) => {
     try {
+      console.log("Creating course with data:", req.body);
+      
+      if (!req.body.name) {
+        return res.status(400).json({ message: "Course name is required" });
+      }
+      
       const courseData = insertCourseSchema.parse({
         ...req.body,
         userId: req.userId!,
         syllabusId: req.body.syllabusId || null,
       });
+      
+      console.log("Parsed course data:", courseData);
       const course = await storage.createCourse(courseData);
       res.status(201).json(course);
     } catch (error) {
-      res.status(400).json({ message: "Invalid course data" });
+      console.error("Course creation error:", error);
+      if (error instanceof Error) {
+        res.status(400).json({ message: error.message });
+      } else {
+        res.status(400).json({ message: "Invalid course data" });
+      }
     }
   });
 
