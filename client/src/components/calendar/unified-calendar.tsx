@@ -92,10 +92,12 @@ export default function UnifiedCalendar() {
         description: "The task has been removed successfully.",
       });
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error("Delete task error:", error);
+      const errorMessage = error?.message || "Failed to delete task. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to delete task. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },

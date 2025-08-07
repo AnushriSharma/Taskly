@@ -405,8 +405,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // First check if task exists and belongs to user
       const task = await storage.getTask(id);
       if (!task) {
-        console.log("API: Task not found:", id);
-        return res.status(404).json({ message: "Task not found" });
+        console.log("API: Task not found:", id, "- treating as already deleted");
+        // If task doesn't exist, treat as successful deletion (idempotent)
+        return res.status(204).send();
       }
 
       if (task.userId !== req.userId) {

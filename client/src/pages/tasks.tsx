@@ -58,10 +58,12 @@ export default function Tasks() {
         description: "The task has been removed successfully.",
       });
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error("Delete task error:", error);
+      const errorMessage = error?.message || "Failed to delete task. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to delete task. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     },
@@ -266,6 +268,9 @@ export default function Tasks() {
                           disabled={deleteTaskMutation.isPending}
                         >
                           <Trash2 className="h-4 w-4" />
+                          {deleteTaskMutation.isPending && deleteTaskMutation.variables === task.id && (
+                            <span className="ml-1">...</span>
+                          )}
                         </Button>
                       </div>
                     </div>
