@@ -508,9 +508,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         updates.dueDate = new Date(updates.dueDate);
       }
 
+      // Get the task before updating to track status changes
+      const originalTask = await storage.getTask(id);
+      if (!originalTask) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
       const task = await storage.updateTask(id, updates);
       if (!task) {
         return res.status(404).json({ message: "Task not found" });
+      }
+
+      // Update course progress if task completion status changed
+      if (task.courseId && updates.status && originalTask.status !== updates.status) {
+        const course = await storage.getCourse(task.courseId);
+        if (course) {
+          let completedChange = 0;
+          
+          // Task was completed
+          if (updates.status === "completed" && originalTask.status !== "completed") {
+            completedChange = 1;
+          }
+          // Task was uncompleted
+          else if (originalTask.status === "completed" && updates.status !== "completed") {
+            completedChange = -1;
+          }
+
+          if (completedChange !== 0) {
+            const newCompletedCount = Math.max(0, course.completedAssignments + completedChange);
+            await storage.updateCourse(task.courseId, {
+              completedAssignments: newCompletedCount
+            });
+            console.log(`Updated course ${course.name} completed assignments: ${course.completedAssignments} -> ${newCompletedCount}`);
+          }
+        }
       }
 
       // Award XP if task is completed
@@ -531,6 +562,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(task);
     } catch (error) {
+      console.error("Failed to update task:", error);
       res.status(400).json({ message: "Failed to update task" });
     }
   });
