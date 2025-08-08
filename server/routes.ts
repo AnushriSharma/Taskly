@@ -6,7 +6,7 @@ import { authenticateToken, type AuthRequest } from "./middleware/auth";
 import { insertTaskSchema, insertCourseSchema, insertSyllabusSchema, insertNotificationSchema } from "@shared/schema";
 import multer from "multer";
 import { parseSyllabusWithAI, summarizeText } from "./openai";
-import { notificationService } from "./notification-service";
+// import { notificationService } from "./notification-service"; // Temporarily commented out
 import crypto from 'crypto'; // Assuming crypto is available for UUID generation
 
 // Mock or import necessary helper functions and types if they are not globally available
@@ -964,6 +964,7 @@ Description: Comprehensive final examination covering all course material
             dueDate: new Date(assignment.dueDate),
             priority: assignment.priority || "medium",
             status: "not_started",
+            source: "syllabus", // Mark as syllabus-sourced
             xpReward: assignment.xpReward || 20,
           });
 

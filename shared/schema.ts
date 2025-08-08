@@ -46,6 +46,7 @@ export const tasks = pgTable("tasks", {
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
   taskType: varchar("task_type", { length: 50 }).$type<"assignment" | "test" | "project" | "homework" | "exam" | "quiz" | "other">().notNull().default("other"),
+  source: varchar("source", { length: 50 }).$type<"syllabus" | "manual">().notNull().default("manual"),
   dueDate: timestamp("due_date").notNull(),
   priority: varchar("priority", { length: 50 }).$type<"low" | "medium" | "high">().notNull().default("medium"),
   status: varchar("status", { length: 50 }).$type<"not_started" | "in_progress" | "completed" | "submitted">().notNull().default("not_started"),

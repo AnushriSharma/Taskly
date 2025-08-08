@@ -223,6 +223,9 @@ export default function CalendarWidget() {
                                 <Badge className={getTaskTypeAndColor(task.taskType || 'other', task.title).color}>
                                   {getTaskTypeAndColor(task.taskType || 'other', task.title).type}
                                 </Badge>
+                                <Badge className={task.source === 'syllabus' ? 'bg-blue-100 text-blue-800 text-xs' : 'bg-green-100 text-green-800 text-xs'}>
+                                  {task.source === 'syllabus' ? 'SYLLABUS' : 'MANUAL'}
+                                </Badge>
                                 <Badge className="bg-red-600 text-white text-xs">
                                   DUE
                                 </Badge>
