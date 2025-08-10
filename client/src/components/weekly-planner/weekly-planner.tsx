@@ -325,16 +325,6 @@ export default function WeeklyPlanner() {
                           <Badge className={`text-xs ${getTaskBadgeColor(item.task, item.title)}`}>
                             {getTaskBadgeText(item.task, item.title)}
                           </Badge>
-                          <Badge 
-                            variant="outline" 
-                            className={`text-xs px-1 py-0 ${
-                              item.task.source === 'syllabus' 
-                                ? 'bg-blue-50 text-blue-700 border-blue-200' 
-                                : 'bg-gray-50 text-gray-700 border-gray-200'
-                            }`}
-                          >
-                            {item.task.source === 'syllabus' ? 'SYLLABUS' : 'MANUAL'}
-                          </Badge>
                           <Badge className={getPriorityColor(item.priority)}>
                             {item.priority.toUpperCase()}
                           </Badge>
