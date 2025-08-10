@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { CalendarDays, ArrowRight, Target, Edit3, Trash2 } from "lucide-react";
+import { CalendarDays, ArrowRight, Target, Edit3, Trash2, ChevronLeft, ChevronRight, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { Task } from "@shared/schema";
 import { formatTime, getPriorityColor, getPriorityBackgroundColor, cn, getTaskTypeAndColor } from "@/lib/utils";
@@ -12,6 +12,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import EditTask from "@/components/modals/edit-task";
 import { getTaskDisplayTitle, hasSubtasks, getParentTaskProgress } from "@/lib/task-utils";
+import { useNavigate } from "wouter";
+
 
 // Helper function to get start of current week (Monday)
 const getStartOfWeek = (date: Date): Date => {
@@ -31,9 +33,20 @@ const getEndOfWeek = (date: Date): Date => {
 };
 
 export default function WeeklyPlannerWidget() {
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [currentWeekStart, setCurrentWeekStart] = useState(() => {
+    const today = new Date();
+    const dayOfWeek = today.getDay();
+    const startOfWeek = new Date(today);
+    startOfWeek.setDate(today.getDate() - dayOfWeek);
+    startOfWeek.setHours(0, 0, 0, 0);
+    return startOfWeek;
+  });
+
+
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const { data: allTasks, isLoading } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
@@ -66,12 +79,28 @@ export default function WeeklyPlannerWidget() {
     },
   });
 
-  // Get current week boundaries - set to week of August 10th, 2025
-  const currentWeek = new Date('2025-08-10');
-  const weekStart = useMemo(() => getStartOfWeek(currentWeek), []);
-  const weekEnd = useMemo(() => getEndOfWeek(currentWeek), []);
+  // Calculate current week
+  const weekStart = currentWeekStart;
+  const weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekStart.getDate() + 6);
+  weekEnd.setHours(23, 59, 59, 999);
 
-  // Group tasks by day
+  // Week navigation functions
+  const navigateWeek = (direction: 'prev' | 'next') => {
+    setCurrentWeekStart(prev => {
+      const newWeekStart = new Date(prev);
+      newWeekStart.setDate(prev.getDate() + (direction === 'next' ? 7 : -7));
+      return newWeekStart;
+    });
+  };
+
+  const formatWeekRange = (start: Date, end: Date): string => {
+    const startStr = start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const endStr = end.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    return `${startStr} - ${endStr}`;
+  };
+
+  // Generate smart schedule for the week
   const weeklyPlan = useMemo(() => {
     if (!allTasks) return {};
 
@@ -86,39 +115,72 @@ export default function WeeklyPlannerWidget() {
       isCompleted: boolean;
     }> } = {};
 
-    // Initialize all days of the week
+    // Create plan for each day of the week
     for (let i = 0; i < 7; i++) {
-      const day = new Date(weekStart);
-      day.setDate(weekStart.getDate() + i);
-      const dayKey = day.toISOString().split('T')[0];
+      const currentDay = new Date(weekStart);
+      currentDay.setDate(weekStart.getDate() + i);
+      const dayKey = currentDay.toISOString().split('T')[0];
       plan[dayKey] = [];
     }
 
-    // Add all tasks due this week
-    allTasks.forEach(task => {
+    // Filter tasks for this week
+    const weekTasks = allTasks.filter(task => {
       const taskDate = new Date(task.dueDate);
-      if (taskDate >= weekStart && taskDate <= weekEnd) {
-        const dayKey = taskDate.toISOString().split('T')[0];
-        if (plan[dayKey]) {
-          // Check if this is a parent task with subtasks
-          let description = `Due: ${formatTime(task.dueDate)} • +${task.xpReward} XP`;
+      return taskDate >= weekStart && taskDate <= weekEnd;
+    });
 
-          if (hasSubtasks(task.id, allTasks || [])) {
-            const progress = getParentTaskProgress(task.id, allTasks || []);
-            description = `Due: ${formatTime(task.dueDate)} • ${progress.completed}/${progress.total} subtasks completed • +${task.xpReward} XP`;
-          }
+    // Add all tasks due this week
+    weekTasks.forEach(task => {
+      const taskDate = new Date(task.dueDate);
+      const dayKey = taskDate.toISOString().split('T')[0];
+      if (plan[dayKey]) {
+        // Check if this is a parent task with subtasks
+        let description = `Due: ${formatTime(task.dueDate)} • +${task.xpReward} XP`;
 
-          plan[dayKey].push({
-            id: task.id,
-            type: 'task',
-            task,
-            dueDate: taskDate,
-            priority: task.priority,
-            title: getTaskDisplayTitle(task, allTasks || []),
-            description,
-            isCompleted: task.status === 'completed'
-          });
+        if (hasSubtasks(task.id, allTasks || [])) {
+          const progress = getParentTaskProgress(task.id, allTasks || []);
+          description = `Due: ${formatTime(task.dueDate)} • ${progress.completed}/${progress.total} subtasks completed • +${task.xpReward} XP`;
         }
+
+        plan[dayKey].push({
+          id: task.id,
+          type: 'task',
+          task,
+          dueDate: taskDate,
+          priority: task.priority,
+          title: getTaskDisplayTitle(task, allTasks || []),
+          description,
+          isCompleted: task.status === 'completed'
+        });
+      }
+    });
+
+    // Add scheduled work sessions (excluding tasks already due this week)
+    // This section would typically come from another query or data source,
+    // and needs to be integrated based on how your schedule data is structured.
+    // For demonstration, we'll assume taskSchedule is available and structured.
+    // const { data: taskSchedule } = useQuery<Record<string, { start: Date; end: Date; title: string }[]>>({
+    //   queryKey: ["/api/schedule", weekStart.toISOString(), weekEnd.toISOString()],
+    // });
+
+    // Placeholder for taskSchedule if not fetched
+    const taskSchedule: Record<string, { start: Date; end: Date; title: string }[]> = {};
+
+    Object.entries(taskSchedule).forEach(([dateKey, sessionItems]) => {
+      const date = new Date(dateKey + 'T00:00:00');
+      if (date >= weekStart && date <= weekEnd && plan[dateKey]) {
+        sessionItems.forEach(session => {
+          plan[dateKey].push({
+            id: `session-${dateKey}-${session.title}`, // Unique ID for session
+            type: 'task', // Or a new type like 'session' if your system supports it
+            task: {} as Task, // Placeholder for task object
+            dueDate: session.start,
+            priority: 'medium', // Default priority for sessions
+            title: session.title,
+            description: `Scheduled: ${formatTime(session.start)} - ${formatTime(session.end)}`,
+            isCompleted: false, // Sessions are not completed in the same way tasks are
+          });
+        });
       }
     });
 
@@ -186,12 +248,36 @@ export default function WeeklyPlannerWidget() {
     return (
       <Card>
         <CardHeader>
-          <div className="animate-pulse h-6 bg-gray-200 rounded w-32"></div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <CalendarDays className="h-5 w-5 text-primary" />
+              <h3 className="text-lg font-semibold text-gray-900">Weekly Task Manager</h3>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Button variant="ghost" size="sm" onClick={() => navigateWeek('prev')}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-sm font-medium text-gray-600 min-w-[140px] text-center">
+                {formatWeekRange(weekStart, weekEnd)}
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => navigateWeek('next')}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/weekly-planner')}
+                className="text-xs ml-2"
+              >
+                View All <ArrowUpRight className="h-3 w-3 ml-1" />
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
+          <div className="animate-pulse space-y-3">
             {[...Array(5)].map((_, i) => (
-              <div key={i} className="animate-pulse h-12 bg-gray-100 rounded"></div>
+              <div key={i} className="h-12 bg-gray-100 rounded"></div>
             ))}
           </div>
         </CardContent>
@@ -213,22 +299,30 @@ export default function WeeklyPlannerWidget() {
             <h3 className="text-lg font-semibold text-gray-900">Weekly Task Manager</h3>
           </div>
           <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-500">
-              {completedCount}/{totalCount} completed
+            <Button variant="ghost" size="sm" onClick={() => navigateWeek('prev')}>
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-sm font-medium text-gray-600 min-w-[140px] text-center">
+              {formatWeekRange(weekStart, weekEnd)}
             </span>
-            <Link href="/weekly-planner">
-              <Button variant="ghost" size="sm">
-                <span className="mr-2">View All</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+            <Button variant="ghost" size="sm" onClick={() => navigateWeek('next')}>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/weekly-planner')}
+              className="text-xs ml-2"
+            >
+              View All <ArrowUpRight className="h-3 w-3 ml-1" />
+            </Button>
           </div>
         </div>
         {totalCount > 0 && (
           <div className="mt-2">
             <div className="w-full bg-gray-200 rounded-full h-2">
-              <div 
-                className="bg-primary h-2 rounded-full transition-all duration-300" 
+              <div
+                className="bg-primary h-2 rounded-full transition-all duration-300"
                 style={{ width: `${(completedCount / totalCount) * 100}%` }}
               ></div>
             </div>
@@ -274,8 +368,8 @@ export default function WeeklyPlannerWidget() {
                       <div
                         key={item.id}
                         className={`flex items-center space-x-3 p-2 rounded-lg border transition-all ${
-                          completed 
-                            ? 'bg-gray-50 border-gray-200' 
+                          completed
+                            ? 'bg-gray-50 border-gray-200'
                             : isOverdue
                             ? 'bg-red-50 border-red-200'
                             : getPriorityBackgroundColor(item.priority)
@@ -305,8 +399,8 @@ export default function WeeklyPlannerWidget() {
 
                         <div className="flex-1">
                           <h5 className={`font-medium text-sm ${
-                            completed 
-                              ? "text-gray-500 line-through" 
+                            completed
+                              ? "text-gray-500 line-through"
                               : "text-gray-900"
                           }`}>
                             {item.title}
