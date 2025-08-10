@@ -293,8 +293,15 @@ export default function WeeklyPlannerWidget() {
                           <Badge className={`text-xs ${getTaskBadgeColor(item.task, item.title)}`}>
                             {getTaskBadgeText(item.task, item.title)}
                           </Badge>
-                          <Badge className={item.task.source === 'syllabus' ? 'bg-blue-100 text-blue-800 text-xs' : 'bg-green-100 text-green-800 text-xs'}>
-                            {item.task.source === 'syllabus' ? 'SYLLABUS' : 'MANUAL'}
+                          <Badge 
+                            variant="outline" 
+                            className={`text-xs px-1 py-0 ${
+                              item.task.source === 'syllabus' 
+                                ? 'bg-blue-50 text-blue-700 border-blue-200' 
+                                : 'bg-gray-50 text-gray-700 border-gray-200'
+                            }`}
+                          >
+                            {item.task.source === 'syllabus' ? 'SYL' : 'MAN'}
                           </Badge>
                           <Badge className={getPriorityColor(item.priority)}>
                             {item.priority.toUpperCase()}

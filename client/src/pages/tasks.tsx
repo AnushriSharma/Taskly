@@ -213,6 +213,16 @@ export default function Tasks() {
                           <Badge className={getTaskStatusColor(task.status)}>
                             {task.status.replace("_", " ").charAt(0).toUpperCase() + task.status.slice(1).replace("_", " ")}
                           </Badge>
+                          <Badge 
+                            variant="outline" 
+                            className={`text-xs ${
+                              task.source === 'syllabus' 
+                                ? 'bg-blue-50 text-blue-700 border-blue-200' 
+                                : 'bg-gray-50 text-gray-700 border-gray-200'
+                            }`}
+                          >
+                            {task.source === 'syllabus' ? 'SYLLABUS' : 'MANUAL'}
+                          </Badge>
                         </div>
 
                         {task.description && (
