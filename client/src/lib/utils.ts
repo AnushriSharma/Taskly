@@ -40,7 +40,7 @@ export function formatDateTime(date: string | Date): string {
 export function getPriorityColor(priority: string): string {
   switch (priority) {
     case "high":
-      return "text-white bg-red-600";
+      return "text-white bg-red-500";
     case "medium":
       return "text-yellow-800 bg-yellow-100";
     case "low":

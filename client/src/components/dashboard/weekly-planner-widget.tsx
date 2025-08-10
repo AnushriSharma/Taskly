@@ -387,7 +387,7 @@ export default function WeeklyPlannerWidget() {
                             {item.priority.toUpperCase()}
                           </Badge>
                           {isOverdue && (
-                            <Badge className="bg-red-600 text-white text-xs">
+                            <Badge className="bg-red-800 text-white text-xs">
                               OVERDUE
                             </Badge>
                           )}
