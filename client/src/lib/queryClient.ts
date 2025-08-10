@@ -26,8 +26,9 @@ export async function apiRequest(
     credentials: "include",
   });
 
-  if (res.status === 401) {
-    // Token expired or invalid, clear auth data
+  if (res.status === 401 || res.status === 403) {
+    // Token expired or invalid, clear auth data and trigger re-login
+    console.log("Authentication failed, clearing tokens and reloading...");
     localStorage.removeItem("taskly_token");
     localStorage.removeItem("taskly_user");
     window.location.reload();

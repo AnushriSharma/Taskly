@@ -64,6 +64,8 @@ export default function Upload() {
 
       if (token) {
         headers.Authorization = `Bearer ${token}`;
+      } else {
+        throw new Error("No authentication token found. Please refresh the page.");
       }
 
       const response = await fetch("/api/syllabus/upload", {
@@ -72,9 +74,17 @@ export default function Upload() {
         body: formData,
       });
 
+      if (response.status === 401 || response.status === 403) {
+        // Clear tokens and reload to trigger re-authentication
+        localStorage.removeItem("taskly_token");
+        localStorage.removeItem("taskly_user");
+        window.location.reload();
+        throw new Error("Authentication expired. Please try again.");
+      }
+
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || "Upload failed");
+        throw new Error(errorData.message || errorData.error || "Upload failed");
       }
 
       return response.json();

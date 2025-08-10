@@ -41,14 +41,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (storedToken && storedUser) {
       try {
         const parsedUser = JSON.parse(storedUser);
+        console.log("Restoring authentication from localStorage:", parsedUser.username);
         setToken(storedToken);
         setUser(parsedUser);
       } catch (error) {
-        // Invalid stored data, clear it
+        console.log("Invalid stored data, clearing and auto-logging in...");
+        // Invalid stored data, clear it and auto-login
         localStorage.removeItem("taskly_token");
         localStorage.removeItem("taskly_user");
+        autoLogin();
       }
     } else {
+      console.log("No stored authentication, auto-logging in...");
       // Auto-login for development purposes
       autoLogin();
     }
