@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { CloudUpload, FileText, CheckCircle, Eye, Plus, Calendar, AlertCircle, Trash2 } from "lucide-react";
 import { Course, Syllabus } from "@shared/schema";
+import { getPriorityColor } from "@/lib/utils";
 
 interface ParsedAssignment {
   title: string;
@@ -330,14 +331,7 @@ export default function Upload() {
     });
   };
 
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case "high": return "bg-red-100 text-red-800";
-      case "medium": return "bg-yellow-100 text-yellow-800";
-      case "low": return "bg-green-100 text-green-800";
-      default: return "bg-gray-100 text-gray-800";
-    }
-  };
+
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
