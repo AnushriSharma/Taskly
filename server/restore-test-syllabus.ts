@@ -4,13 +4,17 @@ import { insertTaskSchema, insertCourseSchema, insertSyllabusSchema } from "@sha
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 async function restoreTestSyllabus() {
   try {
     console.log("Restoring test syllabus...");
 
-    // Read the test syllabus content
-    const syllabusPath = path.join(process.cwd(), 'test_syllabus.txt');
+    // Read the test syllabus content - file is in root directory
+    const syllabusPath = path.join(__dirname, '..', 'test_syllabus.txt');
     const syllabusContent = fs.readFileSync(syllabusPath, 'utf-8');
 
     // You'll need to replace this with an actual user ID from your database
@@ -109,30 +113,24 @@ async function restoreTestSyllabus() {
     // Create course
     const courseId = crypto.randomUUID();
     const courseData = insertCourseSchema.parse({
-      id: courseId,
       userId: userId,
       syllabusId: syllabusId,
       name: "Managing the Employment Relationship",
       code: "COMM 203",
-      description: "Course from test_syllabus.txt - 2025 ST1",
-      semester: "2025 ST1",
-      year: 2025,
-      credits: 3,
       color: "#8B5CF6",
       totalAssignments: 8,
       completedAssignments: 0
     });
 
-    await storage.createCourse(courseData);
-    console.log("Created course:", courseId);
+    const createdCourse = await storage.createCourse(courseData);
+    console.log("Created course:", createdCourse.id);
 
     // Create tasks from assignments
     const assignments = JSON.parse(syllabus.parsedData).assignments;
     const tasksToCreate = assignments.map((assignment: any) => {
       return insertTaskSchema.parse({
-        id: crypto.randomUUID(),
         userId: userId,
-        courseId: courseId,
+        courseId: createdCourse.id,
         syllabusId: syllabusId,
         title: assignment.title,
         description: assignment.description,
@@ -140,6 +138,7 @@ async function restoreTestSyllabus() {
         priority: assignment.priority,
         status: "not_started",
         taskType: assignment.type,
+        source: "syllabus",
         xpReward: assignment.xpReward,
       });
     });
