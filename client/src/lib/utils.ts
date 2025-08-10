@@ -40,13 +40,13 @@ export function formatDateTime(date: string | Date): string {
 export function getPriorityColor(priority: string): string {
   switch (priority) {
     case "high":
-      return "bg-red-600 text-white";
+      return "bg-red-50 text-red-700 border-red-100";
     case "medium":
-      return "bg-yellow-600 text-white";
+      return "bg-yellow-50 text-yellow-700 border-yellow-100";
     case "low":
-      return "bg-green-600 text-white";
+      return "bg-green-50 text-green-700 border-green-100";
     default:
-      return "bg-gray-600 text-white";
+      return "bg-gray-50 text-gray-700 border-gray-100";
   }
 }
 
@@ -93,26 +93,26 @@ export function getTaskTypeAndColor(taskType: string, taskTitle?: string): { typ
       case 'quiz':
         return {
           type: 'TEST',
-          color: 'bg-blue-100 text-blue-800 border-blue-200',
+          color: 'bg-blue-50 text-blue-700 border-blue-100',
           icon: 'text-blue-600'
         };
       case 'project':
         return {
           type: 'PROJECT',
-          color: 'bg-green-100 text-green-800 border-green-200',
+          color: 'bg-green-50 text-green-700 border-green-100',
           icon: 'text-green-600'
         };
       case 'homework':
         return {
           type: 'HOMEWORK',
-          color: 'bg-orange-100 text-orange-800 border-orange-200',
+          color: 'bg-orange-50 text-orange-700 border-orange-100',
           icon: 'text-orange-600'
         };
       case 'assignment':
       default:
         return {
           type: 'ASSIGNMENT',
-          color: 'bg-purple-100 text-purple-800 border-purple-200',
+          color: 'bg-purple-50 text-purple-700 border-purple-100',
           icon: 'text-purple-600'
         };
     }
@@ -124,7 +124,7 @@ export function getTaskTypeAndColor(taskType: string, taskTitle?: string): { typ
   if (title.includes('test') || title.includes('exam') || title.includes('quiz') || title.includes('midterm') || title.includes('final')) {
     return {
       type: 'TEST',
-      color: 'bg-blue-100 text-blue-800 border-blue-200',
+      color: 'bg-blue-50 text-blue-700 border-blue-100',
       icon: 'text-blue-600'
     };
   }
@@ -132,7 +132,7 @@ export function getTaskTypeAndColor(taskType: string, taskTitle?: string): { typ
   if (title.includes('project')) {
     return {
       type: 'PROJECT',
-      color: 'bg-green-100 text-green-800 border-green-200',
+      color: 'bg-green-50 text-green-700 border-green-100',
       icon: 'text-green-600'
     };
   }
@@ -140,14 +140,14 @@ export function getTaskTypeAndColor(taskType: string, taskTitle?: string): { typ
   if (title.includes('homework') || title.includes('hw')) {
     return {
       type: 'HOMEWORK',
-      color: 'bg-orange-100 text-orange-800 border-orange-200',
+      color: 'bg-orange-50 text-orange-700 border-orange-100',
       icon: 'text-orange-600'
     };
   }
 
   return {
     type: 'ASSIGNMENT',
-    color: 'bg-purple-100 text-purple-800 border-purple-200',
+    color: 'bg-purple-50 text-purple-700 border-purple-100',
     icon: 'text-purple-600'
   };
 }
