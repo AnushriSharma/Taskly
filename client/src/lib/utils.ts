@@ -9,7 +9,7 @@ export function formatDate(date: string | Date): string {
   const d = new Date(date);
   const now = new Date();
   const diffInHours = (d.getTime() - now.getTime()) / (1000 * 60 * 60);
-  
+
   if (diffInHours < 24 && diffInHours > 0) {
     return "Tomorrow";
   } else if (diffInHours < 0 && diffInHours > -24) {
@@ -17,9 +17,9 @@ export function formatDate(date: string | Date): string {
   } else if (diffInHours < 168 && diffInHours > 0) { // Within a week
     return d.toLocaleDateString("en-US", { weekday: "long" });
   }
-  
-  return d.toLocaleDateString("en-US", { 
-    month: "short", 
+
+  return d.toLocaleDateString("en-US", {
+    month: "short",
     day: "numeric",
     ...(d.getFullYear() !== now.getFullYear() && { year: "numeric" })
   });
@@ -40,13 +40,13 @@ export function formatDateTime(date: string | Date): string {
 export function getPriorityColor(priority: string): string {
   switch (priority) {
     case "high":
-      return "text-red-800 bg-red-100";
+      return "bg-red-600 text-white";
     case "medium":
-      return "text-yellow-800 bg-yellow-100";
+      return "bg-yellow-600 text-white";
     case "low":
-      return "text-green-800 bg-green-100";
+      return "bg-green-600 text-white";
     default:
-      return "text-gray-800 bg-gray-100";
+      return "bg-gray-600 text-white";
   }
 }
 
@@ -80,7 +80,7 @@ export function calculateXpToNextLevel(currentXp: number): { current: number; ne
   const current = Math.floor(currentXp / 1000) * 1000;
   const next = current + 1000;
   const progress = ((currentXp - current) / 1000) * 100;
-  
+
   return { current, next, progress };
 }
 
@@ -120,7 +120,7 @@ export function getTaskTypeAndColor(taskType: string, taskTitle?: string): { typ
 
   // Fallback to title-based detection for backward compatibility
   const title = (taskTitle || '').toLowerCase();
-  
+
   if (title.includes('test') || title.includes('exam') || title.includes('quiz') || title.includes('midterm') || title.includes('final')) {
     return {
       type: 'TEST',
@@ -128,7 +128,7 @@ export function getTaskTypeAndColor(taskType: string, taskTitle?: string): { typ
       icon: 'text-blue-600'
     };
   }
-  
+
   if (title.includes('project')) {
     return {
       type: 'PROJECT',
@@ -144,7 +144,7 @@ export function getTaskTypeAndColor(taskType: string, taskTitle?: string): { typ
       icon: 'text-orange-600'
     };
   }
-  
+
   return {
     type: 'ASSIGNMENT',
     color: 'bg-purple-100 text-purple-800 border-purple-200',
