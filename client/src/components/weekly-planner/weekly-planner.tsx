@@ -195,7 +195,7 @@ export default function WeeklyPlanner() {
   };
 
   const goToCurrentWeek = () => {
-    setCurrentWeek(new Date());
+    setCurrentWeek(new Date('2025-08-10'));
   };
 
   if (isLoading) {
