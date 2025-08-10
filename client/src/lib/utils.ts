@@ -53,7 +53,7 @@ export function getPriorityColor(priority: string): string {
 export function getPriorityBackgroundColor(priority: string): string {
   switch (priority) {
     case "high":
-      return "bg-red-50 border-red-200";
+      return "bg-red-100 border-red-300";
     case "medium":
       return "bg-yellow-50 border-yellow-200";
     case "low":
