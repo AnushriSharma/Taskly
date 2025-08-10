@@ -57,7 +57,7 @@ export function getPriorityBackgroundColor(priority: string): string {
     case "medium":
       return "bg-yellow-50 border-yellow-200";
     case "low":
-      return "bg-green-100 border-green-300";
+      return "bg-green-50 border-green-200";
     default:
       return "bg-gray-50 border-gray-200";
   }
