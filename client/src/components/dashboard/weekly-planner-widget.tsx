@@ -367,7 +367,7 @@ export default function WeeklyPlannerWidget() {
                           completed
                             ? 'bg-gray-50 border-gray-200'
                             : isOverdue
-                            ? 'bg-red-50 border-red-200'
+                            ? 'bg-red-200 border-red-800'
                             : getPriorityBackgroundColor(item.priority)
                         }`}
                       >
