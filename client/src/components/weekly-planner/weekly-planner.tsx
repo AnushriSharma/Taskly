@@ -38,7 +38,7 @@ const formatWeekRange = (start: Date, end: Date): string => {
 };
 
 export default function WeeklyPlanner() {
-  const [currentWeek, setCurrentWeek] = useState(new Date());
+  const [currentWeek, setCurrentWeek] = useState(new Date('2025-08-10'));
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const { toast } = useToast();

@@ -66,8 +66,8 @@ export default function WeeklyPlannerWidget() {
     },
   });
 
-  // Get current week boundaries
-  const currentWeek = new Date();
+  // Get current week boundaries - set to week of August 10th, 2025
+  const currentWeek = new Date('2025-08-10');
   const weekStart = useMemo(() => getStartOfWeek(currentWeek), []);
   const weekEnd = useMemo(() => getEndOfWeek(currentWeek), []);
 
