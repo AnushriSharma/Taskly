@@ -301,7 +301,7 @@ export default function WeeklyPlannerWidget() {
                                 : 'bg-gray-50 text-gray-700 border-gray-200'
                             }`}
                           >
-                            {item.task.source === 'syllabus' ? 'SYL' : 'MAN'}
+                            {item.task.source === 'syllabus' ? 'SYLLABUS' : 'MANUAL'}
                           </Badge>
                           <Badge className={getPriorityColor(item.priority)}>
                             {item.priority.toUpperCase()}
