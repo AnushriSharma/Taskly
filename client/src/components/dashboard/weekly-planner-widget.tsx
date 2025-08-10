@@ -12,9 +12,6 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import EditTask from "@/components/modals/edit-task";
 import { getTaskDisplayTitle, hasSubtasks, getParentTaskProgress } from "@/lib/task-utils";
-import { useNavigate } from "wouter";
-
-
 // Helper function to get start of current week (Monday)
 const getStartOfWeek = (date: Date): Date => {
   const d = new Date(date);
@@ -33,7 +30,6 @@ const getEndOfWeek = (date: Date): Date => {
 };
 
 export default function WeeklyPlannerWidget() {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [currentWeekStart, setCurrentWeekStart] = useState(() => {
