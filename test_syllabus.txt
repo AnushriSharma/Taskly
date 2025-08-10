@@ -1,48 +1,64 @@
-COMM 203 Syllabus 2025 ST1
-Managing the Employment Relationship
+
+COMM 450 Syllabus Fall 2024
+Advanced Digital Marketing Strategy
 
 COURSE INFORMATION
-Course title: Managing the Employment Relationship
-Course code: COMM 203
-Session and term: 2025 ST1
-Course duration: May 13 – June 19, 2025
-Instructor: Perry Atwal
+Course title: Advanced Digital Marketing Strategy
+Course code: COMM 450
+Session and term: Fall 2024
+Course duration: August 26 – December 15, 2024
+Instructor: Dr. Sarah Chen
 
 COURSE DESCRIPTION
-The purpose of this course is to introduce students to the essential elements of the relationship between employers and employees.
+This course provides an in-depth exploration of digital marketing strategies, analytics, and emerging technologies in the modern business landscape.
 
 ASSESSMENTS
 Component                               Weight
-Group Assignment                          30%
-Attendance, Participation & Active Learning 10%
-Midterm                                   35%
-Final Exam                                25%
+Group Project                           35%
+Individual Assignments                   25%
+Midterm Exam                            20%
+Final Exam                              20%
 
-Group Assignment Details:
-1. Planning Memo - Due May 20, 2025 (10% of assignment grade)
-   - Team Charter development
-   - Project planning document
+Group Project Details:
+1. Market Research Proposal - Due September 15, 2024 (20% of project grade)
+   - Team formation and research topic selection
+   - Preliminary market analysis framework
 
-2. Group Presentation - Due June 10, 2025 (60% of assignment grade)
-   - 5-10 minute video presentation
-   - Analysis of assigned research papers
-   - Connection to course content
+2. Digital Campaign Strategy - Due October 20, 2024 (50% of project grade)
+   - Complete digital marketing campaign proposal
+   - Social media strategy and content calendar
+   - Budget allocation and ROI projections
 
-3. Feedback on other presentations - Due June 12, 2025 (30% of assignment grade)
-   - Written feedback on peer presentations
-   - Critical analysis and constructive comments
+3. Final Presentation - Due November 25, 2024 (30% of project grade)
+   - 15-minute team presentation
+   - Campaign performance analysis
+   - Peer evaluation and Q&A session
 
-Midterm Exam - June 3, 2025
+Individual Assignments:
+- SEO Analysis Report - Due September 30, 2024
+  - Website audit and optimization recommendations
+  - Keyword research and competitive analysis
+
+- Social Media Content Creation - Due October 15, 2024
+  - Create engaging content for multiple platforms
+  - Analytics tracking and performance metrics
+
+- Email Marketing Campaign - Due November 10, 2024
+  - Design and implement email marketing strategy
+  - A/B testing and conversion optimization
+
+Midterm Exam - October 25, 2024
 - In-class examination
-- Covers first half of course material
-- 35% of final grade
+- Covers digital marketing fundamentals and analytics
+- 20% of final grade
 
-Final Exam - June 19, 2025
+Final Exam - December 12, 2024
 - Comprehensive examination
-- Covers all course material
-- 25% of final grade
+- Covers all course material including emerging trends
+- 20% of final grade
 
-Additional Assignments:
+Additional Requirements:
 - Weekly Discussion Posts - Due every Friday
-- HR Case Study Analysis - Due May 30, 2025
-- Participation in class discussions - Ongoing throughout course
+- Industry Case Study Analysis - Due December 1, 2024
+- Participation in guest speaker sessions - Ongoing throughout semester
+- Digital Portfolio Submission - Due December 8, 2024
