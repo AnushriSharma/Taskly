@@ -529,7 +529,7 @@ export class MemStorage implements IStorage {
     relatedNotifications.forEach(notification => 
       this.notifications.delete(notification.id)
     );
-    
+
     // Then delete the task
     return this.tasks.delete(id);
   }
@@ -726,7 +726,7 @@ export class DatabaseStorage implements IStorage {
   async deleteTask(id: string): Promise<boolean> {
     try {
       console.log("Attempting to delete task from database:", id);
-      
+
       // First, delete related notifications
       await db.delete(notifications).where(eq(notifications.taskId, id));
       console.log(`Deleted related notifications for task ${id}`);
